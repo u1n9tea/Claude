@@ -15,3 +15,13 @@ Render ulang: `./build.sh`. Butuh Python 3.13, Node + Playwright (Chromium), dan
 - Tebal kabut: `hgt` dan `veil`
 - Hujan: angka `.42` sebelum bagian `// grade`
 - Gerak kamera: `.055*k` (hutan) dan `.12*k` (tanaman depan)
+
+## Versi realistis
+- `air-terjun-realistis.mp4`: hasil jadi
+- `belah-layar.mp4`: kiri versi awal, kanan versi realistis
+- `scene-realistis.py`, `frag-realistis.glsl`, `build-realistis.sh`: kodenya (jalankan `build.sh` dulu)
+
+Tiga efek yang ditambahkan:
+1. **Roughness map**: daun, tanah, dan tebing punya bagian basah dan kering (`wetmap`).
+2. **Daun tembus cahaya**: cahaya dari belakang, urat daun lebih gelap.
+3. **Kabut volume**: kabut 3D di sela pohon (`fog`). Bentuknya diam, yang bergerak lapisan kabut tipis di atasnya.
