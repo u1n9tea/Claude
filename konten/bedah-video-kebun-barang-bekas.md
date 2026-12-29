@@ -41,7 +41,7 @@ Empat reel pembanding memakai talent yang sama dengan kostum tetap (topi koboi, 
 ## Ide episode (urut prioritas)
 1. Rangka payung bekas → rambatan pare bergelantungan
 2. Tangga bambu rusak → rak bertingkat selada dan bawang daun
-3. Ban bekas ditumpuk → kentang, dibongkar saat panen
+3. Ban bekas ditumpuk → pakcoy atau sawi (bukan kentang: butuh dataran tinggi yang sejuk)
 4. Kipas angin rusak → rambatan kacang panjang
 5. Sepatu bot bekas → cabai rawit, digantung berjajar di pagar
 6. Talang air bekas → stroberi gantung
