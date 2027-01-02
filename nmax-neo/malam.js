@@ -192,23 +192,32 @@ scene.add(new THREE.HemisphereLight(0x33506b, 0x0a0806, .5));
 const bike = new THREE.Group(); scene.add(bike); const wheels = []; let paint; const mats = {};
 function bumpTex(size, fn, rep) { const c = document.createElement('canvas'); c.width = c.height = size; fn(c.getContext('2d'), size); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); t.anisotropy = 8; return t; }
 function planarUV(geo, f) { geo = geo.index ? geo.toNonIndexed() : geo; const p = geo.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i += 3) f(p, i, uv); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return geo; }
-let laju = () => {}; const kmh = { value: 40 }, orang = new THREE.Group(), kepala = [];
-/* laju video: 40 km/jam, gas dibuka di detik 3,6, 110 km/jam di detik 7,1 */
-const vVideo = t => { const x = THREE.MathUtils.clamp((t - 3.6) / 3.5, 0, 1); return 40 + 70 * x * x * (3 - 2 * x); };
-const jarak = [0]; for (let i = 0; i < 480 * 12; i++) jarak.push(jarak[i] + vVideo((i + .5) / 480) / 3.6 / 480);
+let laju = () => {}; const kmh = { value: 40 }, runduk = { value: 0 }, orang = new THREE.Group(), kepala = [];
+/* laju video: 40 km/jam, gas dibuka di detik 2,4, 110 km/jam di detik 5,2; pengendara merunduk sesudahnya */
+const halus = x => { x = THREE.MathUtils.clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+const vVideo = t => 40 + 70 * halus((t - 2.4) / 2.8), rundukVideo = t => halus((t - 5.9) / 1.3);
+const jarak = [0]; for (let i = 0; i < 480 * 13; i++) jarak.push(jarak[i] + vVideo((i + .5) / 480) / 3.6 / 480);
 const sVideo = t => { const i = Math.max(t, 0) * 480, k = Math.floor(i); return jarak[k] + (jarak[k + 1] - jarak[k]) * (i - k); };
-/* pengendara: warna dari vertex, kain bergetar kena angin sesuai laju */
-const pengendara = new GLTFLoader().loadAsync('./pengendara.glb').then(g => {
-  const nama = document.createElement('canvas'); nama.width = 768; nama.height = 260; const x = nama.getContext('2d'); x.fillStyle = '#e9ecef'; x.font = '900 italic 220px "Arial Black", "Inter", system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('RIZAL', 384, 140, 740);
-  const tn = new THREE.CanvasTexture(nama); tn.colorSpace = THREE.SRGBColorSpace; tn.anisotropy = 8; tn.flipY = false;
-  const kain = (o, a) => { const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, side: THREE.DoubleSide, ...o }); m.customProgramCacheKey = () => 'kain' + a; m.onBeforeCompile = s => { s.uniforms.kmh = kmh; s.uniforms.waktu = time;
-    s.vertexShader = 'uniform float kmh,waktu;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      float an=${a.toFixed(4)}*pow(kmh/110.,1.5)*smoothstep(-.05,.25,position.z+.1*abs(position.x))*smoothstep(1.42,1.3,position.y);transformed+=normal*an*(sin(position.y*48.-waktu*61.+position.x*22.)+.6*sin(position.y*83.+position.x*57.-waktu*97.));`); }; return m; };
-  const R = { R_Jaket: kain({ roughness: .72, sheen: .3, sheenRoughness: .5, sheenColor: new THREE.Color(.25, .27, .30) }, .0022), R_Celana: kain({ roughness: .85, sheen: .2, sheenColor: new THREE.Color(.15, .18, .25) }, .0008), R_Sarung: kain({ roughness: .55 }, 0), R_Sepatu: kain({ roughness: .5 }, 0),
-    R_Helm: kain({ roughness: .22, clearcoat: 1, clearcoatRoughness: .03 }, 0), R_HelmHitam: kain({ roughness: .3 }, 0), R_Tali: kain({ roughness: .6 }, .0022), R_Visor: new THREE.MeshPhysicalMaterial({ color: 0x040608, roughness: .05, clearcoat: 1, clearcoatRoughness: .02, side: THREE.DoubleSide }),
-    R_Nama: new THREE.MeshPhysicalMaterial({ map: tn, transparent: true, roughness: .45, emissive: 0xffffff, emissiveMap: tn, emissiveIntensity: .05, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }) };
-  g.scene.traverse(o => { if (!o.isMesh) return; const n = o.material.name; o.material = R[n]; o.castShadow = n !== 'R_Nama'; o.receiveShadow = true; if (/Helm|Visor/.test(n)) kepala.push(o); });
-  orang.add(g.scene);
+/* pengendara stik: sendi dihitung tiap frame (inverse kinematics), helm full face dari helm.glb. Koordinat: x kanan, y atas, z belakang */
+const stik = new THREE.MeshPhysicalMaterial({ color: 0xe9ecef, roughness: .38, clearcoat: .5, clearcoatRoughness: .2, emissive: 0xffffff, emissiveIntensity: .035 });
+const tabung = new THREE.CylinderGeometry(1, 1, 1, 24, 1, true), bola = new THREE.SphereGeometry(1, 28, 18), V3 = (x, y, z) => new THREE.Vector3(x, y, z), helmG = new THREE.Group(); orang.add(helmG);
+const bagian = []; function ruas() { const g = new THREE.Group(), c = new THREE.Mesh(tabung, stik), a = new THREE.Mesh(bola, stik), b = new THREE.Mesh(bola, stik); g.add(c, a, b); for (const m of [c, a, b]) m.castShadow = m.receiveShadow = true; orang.add(g); bagian.push(g);
+  const Y = V3(0, 1, 0), d = V3(); return (p, q, r) => { d.subVectors(q, p); const L = d.length(); c.position.addVectors(p, q).multiplyScalar(.5); c.scale.set(r, L, r); c.quaternion.setFromUnitVectors(Y, d.divideScalar(L)); a.position.copy(p); b.position.copy(q); a.scale.setScalar(r); b.scale.setScalar(r); }; }
+const tulang = Array.from({ length: 11 }, ruas), anggota = [0, 1].map(() => Array.from({ length: 6 }, ruas));
+function sendi(a, b, l1, l2, arah) { const d = b.clone().sub(a), D = Math.min(d.length(), l1 + l2 - .004); d.normalize(); const x = (l1 * l1 - l2 * l2 + D * D) / (2 * D), h = Math.sqrt(Math.max(l1 * l1 - x * x, 0)), q = arah.clone().addScaledVector(d, -arah.dot(d)).normalize(); return a.clone().addScaledVector(d, x).addScaledVector(q, h); }
+function gerakOrang(k, t) {   // k: 0 tegak, 1 merunduk
+  const L = THREE.MathUtils.lerp, j = kmh.value / 110, e = .0022 * j, gy = e * Math.sin(t * 23), pin = V3(0, .785, .275 + .045 * k), leher = V3(0, L(1.375, 1.100, k) + gy, L(.165, -.050, k)), lengkung = V3(0, L(1.08, 1.17, k), L(.275, .250, k));
+  const P = s => pin.clone().multiplyScalar((1 - s) ** 2).addScaledVector(lengkung, 2 * s * (1 - s)).addScaledVector(leher, s * s); for (let i = 0; i < 10; i++) tulang[i](P(i / 10), P((i + 1) / 10), .030);
+  const bahu = P(.86); [1, -1].forEach((s, i) => { const A = anggota[i], m = v => V3(v.x * s, v.y, v.z), tg = V3(.336, 1.036, -.148), siku = sendi(bahu, tg, .31, .30, V3(.9, L(-.55, -.05, k), .45)), kaki = V3(.236, .315, -.070), lutut = sendi(pin, kaki, .43, .42, V3(.45, .35, -.9));
+    A[0](bahu, m(siku), .0235); A[1](m(siku), m(tg), .0235); A[2](m(V3(.305, 1.036, -.134)), m(V3(.368, 1.035, -.163)), .0335); A[3](pin, m(lutut), .0265); A[4](m(lutut), m(kaki), .0265); A[5](m(V3(.236, .272, -.045)), m(V3(.232, .268, -.215)), .0300); });
+  helmG.position.set(0, leher.y + L(.185, .160, k), leher.z + L(-.055, -.110, k)); helmG.rotation.set(L(0, -.10, k) + e * 3 * Math.sin(t * 19), .012 * Math.sin(t * 1.3), .010 * Math.sin(t * 1.9));
+  tulang[10](leher, helmG.position.clone().add(V3(0, -.045, .025)), .030);
+}
+const pengendara = new GLTFLoader().loadAsync('./helm.glb').then(g => {
+  const nama = document.createElement('canvas'); nama.width = 768; nama.height = 256; const x = nama.getContext('2d'); x.fillStyle = '#0a0a0c'; x.font = '900 italic 220px "Arial Black", "Inter", system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('RIZAL', 384, 138, 730);
+  const tn = new THREE.CanvasTexture(nama); tn.colorSpace = THREE.SRGBColorSpace; tn.anisotropy = 8; tn.flipY = false; const P = o => new THREE.MeshPhysicalMaterial({ side: THREE.DoubleSide, ...o });
+  const R = { R_Helm: P({ vertexColors: true, roughness: .22, clearcoat: 1, clearcoatRoughness: .03 }), R_HelmHitam: P({ vertexColors: true, roughness: .3 }), R_Visor: P({ color: 0x040608, roughness: .05, clearcoat: 1, clearcoatRoughness: .02 }), R_Nama: P({ map: tn, transparent: true, roughness: .4, polygonOffset: true, polygonOffsetFactor: -2 }) };
+  g.scene.traverse(o => { if (!o.isMesh) return; const n = o.material.name; o.material = R[n]; o.castShadow = n !== 'R_Nama'; o.receiveShadow = true; }); helmG.add(g.scene); kepala.push(helmG);
 });
 const ready = new GLTFLoader().loadAsync('./motor-neo.glb', e => { const m = document.getElementById('muat'); if (m) m.textContent = `Memuat motor, ${(e.loaded / 1048576).toFixed(1)} MB`; })
   .catch(async () => { const b = atob((await import('./motor-neo.js')).default); return new GLTFLoader().parseAsync(Uint8Array.from(b, c => c.charCodeAt(0)).buffer, ''); })
@@ -217,7 +226,7 @@ const ready = new GLTFLoader().loadAsync('./motor-neo.glb', e => { const m = doc
   const layar = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 566; const x = c.getContext('2d');
     x.fillStyle = '#0a1fd0'; x.fillRect(0, 0, 1024, 566); x.fillStyle = x.strokeStyle = '#e8f0ff';
     const seg = (X, Y, w, h, t, d) => { const S = { a: [0, 0, 1, 0], b: [1, 0, 1, .5], c: [1, .5, 1, 1], d: [0, 1, 1, 1], e: [0, .5, 0, 1], f: [0, 0, 0, .5], g: [0, .5, 1, .5] }, D = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
-      x.lineWidth = t; x.lineCap = 'butt'; for (const k of D[d]) { const [a, b, e, f] = S[k], dx = Math.sign(e - a) * t * .6, dy = Math.sign(f - b) * t * .6; x.beginPath(); x.moveTo(X + a * w + dx, Y + b * h + dy); x.lineTo(X + e * w - dx, Y + f * h - dy); x.stroke(); } };
+      x.lineWidth = t; x.lineCap = 'butt'; for (const k of D[d]) { const [a, b, e, f] = S[k], dx = Math.sign(e - a) * t * .6, dy = Math.sign(f - b) * t * .12; x.beginPath(); x.moveTo(X + a * w + dx, Y + b * h + dy); x.lineTo(X + e * w - dx, Y + f * h - dy); x.stroke(); } };
     seg(425, 32, 34, 58, 10, 5); x.fillRect(478, 48, 9, 9); x.fillRect(478, 72, 9, 9); seg(505, 32, 34, 58, 10, 3); seg(560, 32, 34, 58, 10, 5);
     seg(700, 430, 40, 62, 12, 0);
     const T = (s, X, Y, z) => { x.font = `600 ${z}px system-ui, sans-serif`; x.fillText(s, X, Y); };
@@ -341,20 +350,20 @@ function size(w, h, pr) { W = w; H = h; renderer.setPixelRatio(pr); renderer.set
 function pose(t, s) {
   time.value = t; dist.value = s; grade.uniforms.t.value = t % 10; world.position.z = s % L;
   for (const w of wheels) w.rotation.x = -s / (w.name === 'Wheel_Front' ? .242 : .256);
-  const m = moving.value; laju(kmh.value); bike.position.y = m * .004 * Math.sin(t * 13); bike.rotation.z = m * .006 * Math.sin(t * 1.9); bike.rotation.x = m * .0025 * Math.sin(t * 9.1);
+  const m = moving.value; laju(kmh.value); gerakOrang(runduk.value, t); bike.position.y = m * .004 * Math.sin(t * 13); bike.rotation.z = m * .006 * Math.sin(t * 1.9); bike.rotation.x = m * .0025 * Math.sin(t * 9.1);
   const b = ((s % LAMP) + LAMP) % LAMP; lampL.forEach((l, i) => l.position.set(i % 2 ? 3.9 : -3.9, 6.7, b - (i < 2 ? 0 : LAMP)));
 }
 function setColor(n) { const c = COLORS[n]; paint.color.set(c[0]); paint.metalness = c[1]; }
 const POTONG = [
-  [0, 2.25, 30, 30, [1.25, .50, -7.0], [1.75, .72, -5.3], [0, .90, 0], [0, .92, 0]],
-  [2.25, 4.5, 44, 44, [-3.55, .62, -1.55], [-3.45, .80, .55], [0, .86, -.42], [0, .90, .22]],
-  [4.5, 7.5, 80, 42, [0, 1.67, .17], [0, 1.44, -.02], [0, 1.16, -.47], [0, 1.085, -.40]],
-  [7.5, 10, 34, 34, [.95, .70, 3.9], [1.8, 1.35, 7.0], [0, .92, .1], [0, 1.0, -.3]]];
+  [0, 2, 30, 30, [1.25, .50, -7.0], [1.75, .72, -5.4], [0, .90, 0], [0, .92, 0]],
+  [2, 5.25, 80, 42, [0, 1.67, .17], [0, 1.45, 0], [0, 1.16, -.47], [0, 1.085, -.40]],
+  [5.25, 8.5, 44, 42, [-3.55, .66, -1.35], [-3.45, .80, .30], [0, .88, -.36], [0, .84, .10]],
+  [8.5, 11.5, 34, 34, [.95, .70, 3.7], [1.8, 1.30, 7.0], [0, .86, .1], [0, .95, -.3]]], DEK = POTONG[1], SISI = POTONG[2];
 function cineCam(t) {
   const c = POTONG.find(c => (Math.floor(t * 24 + 1e-4) + .5) / 24 < c[1]) || POTONG[3], a = (t - c[0]) / (c[1] - c[0]), e = a + .5 * (a * a * (3 - 2 * a) - a), m = (p, q, i) => p[i] + (q[i] - p[i]) * e, g = .003 + .006 * (vVideo(t) - 40) / 70, fov = c[2] + (c[3] - c[2]) * e;
-  berkas.visible = c !== POTONG[1];   // kamera samping berada di dalam berkas lampu jalan
-  const dkt = c === POTONG[2] ? .27 : .1; if (camera.fov !== fov || camera.near !== dkt) { camera.fov = fov; camera.near = dkt; camera.updateProjectionMatrix(); }
-  const dek = c === POTONG[2]; key.intensity = dek ? 60 : 130; Object.assign(mats.GlossBlack, { clearcoat: dek ? .001 : 1, specularIntensity: dek ? 0 : 1 });   // tombol tidak silau
+  berkas.visible = c !== SISI;   // kamera samping berada di dalam berkas lampu jalan
+  const dkt = c === DEK ? .2 : .1; if (camera.fov !== fov || camera.near !== dkt) { camera.fov = fov; camera.near = dkt; camera.updateProjectionMatrix(); }
+  const dek = c === DEK; key.intensity = dek ? 60 : 130; Object.assign(mats.GlossBlack, { clearcoat: dek ? .001 : 1, specularIntensity: dek ? 0 : 1 });   // tombol tidak silau
   kepala.forEach(o => { o.visible = !dek; });
   camera.position.set(m(c[4], c[5], 0) + g * Math.sin(t * 11.1), m(c[4], c[5], 1) + g * Math.sin(t * 14.7 + 1), m(c[4], c[5], 2)); camera.lookAt(m(c[6], c[7], 0), m(c[6], c[7], 1), m(c[6], c[7], 2));
 }
@@ -364,7 +373,7 @@ document.body.classList.add('siap');
 if (CAPTURE) {
   ctl.enabled = false; size(+Q.get('w') || 540, +Q.get('h') || 960, 1);
   window.api = { THREE, camera, setColor, grade, moving, modif, under, scene,
-    shot(t, cam) { kmh.value = vVideo(t); pose(t, sVideo(t)); if (cam === 'cine') { cineCam(t); split.value = 1.1; } else if (cam) { camera.position.set(...cam[0]); camera.lookAt(...cam[1]); } frame(); return renderer.info.render.triangles; },
+    shot(t, cam) { kmh.value = vVideo(t); runduk.value = rundukVideo(t); pose(t, sVideo(t)); if (cam === 'cine') { cineCam(t); split.value = 1.1; } else if (cam) { camera.position.set(...cam[0]); camera.lookAt(...cam[1]); } frame(); return renderer.info.render.triangles; },
     // 5. motion blur: gabungkan n gambar di tiap frame (shutter 180 derajat)
     blur(f, fps, n, cam) { const w = canvas.width, h = canvas.height; const acc = new Float32Array(w * h * 3); const gl = renderer.getContext(), px = new Uint8Array(w * h * 4); const lin = window.LUT || (window.LUT = Float32Array.from({ length: 256 }, (_, i) => Math.pow(i / 255, 2.2)));
       for (let k = 0; k < n; k++) { this.shot((f + (k + .5) / n * .5) / fps, cam); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); for (let i = 0, j = 0; i < px.length; i += 4, j += 3) { acc[j] += lin[px[i]]; acc[j + 1] += lin[px[i + 1]]; acc[j + 2] += lin[px[i + 2]]; } }
