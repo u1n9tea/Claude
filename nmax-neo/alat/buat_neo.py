@@ -21,7 +21,7 @@ def mat(n,c,m,r,coat=0,em=None,es=0,alpha=1):
 for a in [('Paint',(.80,.81,.80),0,.28,1),('Seat',(.02,.02,.021),0,.62),('BlackPlastic',(.022,.023,.025),0,.50),('SatinBlack',(.028,.030,.033),0,.33,.15),('GlossBlack',(.006,.006,.007),0,.10,1),
  ('Panel',(.085,.088,.092),.2,.45),('Tire',(.016,.016,.017),0,.78),('Wheel',(.018,.018,.020),.4,.32,.5),('Metal',(.55,.56,.58),1,.28),('DarkMetal',(.10,.10,.11),.9,.42),('Exhaust',(.03,.03,.033),.5,.42),
  ('Gold',(.50,.25,.13),.9,.35),('Visor',(.008,.009,.011),0,.03,1,None,0,.80),('Lens',(.02,.021,.024),0,.04,1),('Reflector2',(.55,.57,.60),.9,.25),('DRL',(.62,.65,.68),0,.15,1,(.9,.96,1),.25),('Headlamp',(.13,.14,.155),.85,.10,1),
- ('TailLight',(.38,.004,.003),0,.12,1,(1,.02,.005),.22),('Amber',(.85,.25,.01),0,.15,1),('Reflector',(.45,.005,.008),0,.2,1),('Glass',(.55,.60,.65),0,.03,1,None,0,.22),('Smoke',(.03,.03,.032),0,.05,1,None,0,.45),('Dash',(.03,.05,.06),0,.1,1),('Emblem',(.75,.77,.79),1,.16),('EmblemDark',(.02,.02,.022),.3,.3),('Mirror',(.85,.86,.88),1,.02)]:mat(*a)
+ ('TailLight',(.38,.004,.003),0,.12,1,(1,.02,.005),.22),('Amber',(.85,.25,.01),0,.15,1),('Reflector',(.45,.005,.008),0,.2,1),('Glass',(.55,.60,.65),0,.03,1,None,0,.22),('Silver',(.30,.305,.31),.55,.42,.2),('Stitch',(.35,.35,.36),0,.7),('LCD',(.01,.03,.35),0,.2,1,(.02,.06,.9),.6),('Arrow',(.10,.35,.16),0,.25,1),('TellR',(.5,.01,.01),0,.25,1),('TellO',(.7,.25,.01),0,.25,1),('TellB',(.02,.12,.8),0,.25,1),('TellG',(.02,.5,.12),0,.25,1),('Smoke',(.03,.03,.032),0,.05,1,None,0,.45),('Dash',(.03,.05,.06),0,.1,1),('Emblem',(.75,.77,.79),1,.16),('EmblemDark',(.02,.02,.022),.3,.3),('Mirror',(.85,.86,.88),1,.02)]:mat(*a)
 BUF={}
 def add(mt,V,F,grp='body',tf=True):
     V=T(V) if tf else np.asarray(V,float)
@@ -124,6 +124,14 @@ def box(mt,c,s,R=None,both=False,grp='body',tf=True,ch=.15):
     grid(mt,G+np.array(c),closev=True,caps=True,both=both,grp=grp,tf=tf)
 def rx(a):c,s=math.cos(a),math.sin(a);return [[1,0,0],[0,c,-s],[0,s,c]]
 
+def logo(mt,c,ax_,r):   # cakram emblem dengan tiga garpu
+    ax_=np.array(ax_,float);ax_/=np.linalg.norm(ax_);u=np.cross(ax_,[0,0,1]);u/=np.linalg.norm(u);v=np.cross(u,ax_);c=np.array(c)
+    rev('EmblemDark',c,[(0,0),(.0015,0),(.0015,r*.9),(0,r*.9)][::-1],axis=ax_,n=32);rev(mt,c,[(0,r),(.0032,r),(.0038,r*.94),(.0032,r*.86),(0,r*.86)],axis=ax_,n=40)
+    for k in range(3):
+        a=np.pi/2+k*2*np.pi/3;d=u*math.cos(a)+v*math.sin(a);e=-u*math.sin(a)+v*math.cos(a)
+        o_=c+ax_*.0022
+        tube(mt,[o_,o_+d*r*.36],r*.085,n=2,k=8,up=ax_);tube(mt,[o_+d*r*.33,o_+d*r*.90],r*.065,n=2,k=8,up=ax_)
+        for w in(-1,1):tube(mt,[o_+d*r*.34,o_+d*r*.40+e*w*r*.17,o_+d*r*.55+e*w*r*.215,o_+d*r*.84+e*w*r*.215],r*.06,n=14,k=8,up=ax_)
 # ================= PANEL CAT =================
 S1=quad([(.45,.865,.262),(.30,.945,.248),(.55,.79,.256),(.395,.82,.259),(.49,.67,.258),(.52,.60,.252),(.585,.49,.232),(.60,.70,.248),(.36,1.0,.256)])
 def lin(c):
@@ -182,8 +190,20 @@ panel('BlackPlastic',sym([(0,.955),(.12,.96),(.235,.95),(.246,.86),(.245,.78),(.
 pk=tps(symc(c),1e-5)
 panel('SatinBlack',[(.10,.925),(.205,.928),(.222,.86),(.216,.74),(.17,.70),(.105,.73)],pk,'y',sgn=-1,r=.008,depth=.008,cr=.014,off=.009)
 panel('SatinBlack',[(-.10,.925),(-.205,.928),(-.222,.86),(-.216,.74),(-.17,.70),(-.105,.73)],pk,'y',sgn=-1,r=.008,depth=.008,cr=.014,off=.009)
-for s_ in(1,-1):panel('Panel',[(s_*a,b) for a,b in[(.100,.918),(.192,.944),(.214,.938),(.208,.927),(.120,.899),(.086,.800),(.090,.735),(.078,.735),(.070,.800)]],pk,'y',sgn=-1,r=.004,depth=.01,cr=.003,off=.010,h=.008)
-rev('DarkMetal',(0,.235,.80),[(0,.0),(0,.026),(-.012,.026),(-.016,.022),(-.016,.006),(-.010,.005),(-.010,0)],axis=(0,1,-.15),n=32)
+for s_ in(1,-1):panel('Silver',[(s_*a,b) for a,b in[(.098,.917),(.190,.945),(.214,.938),(.208,.923),(.126,.893),(.092,.800),(.089,.755),(.070,.755),(.071,.805)]],pk,'y',sgn=-1,r=.004,depth=.012,cr=.003,off=.011,h=.008)
+LK=[(-.128,.893),(-.206,.914),(-.219,.872),(-.207,.832),(-.142,.826),(-.122,.858)]
+panel('SatinBlack',list(Polygon(LK).buffer(.007,join_style=2).exterior.coords)[:-1],pk,'y',sgn=-1,r=.005,depth=.01,cr=.005,off=.0125,h=.009);panel('GlossBlack',LK,pk,'y',sgn=-1,r=.002,depth=.003,cr=.006,off=.0135,h=.01)
+panel('SatinBlack',[(.128,.890),(.206,.914),(.219,.874),(.211,.850),(.136,.842)],pk,'y',sgn=-1,r=.005,depth=.01,cr=.005,off=.0145,h=.009);panel('GlossBlack',[(.140,.836),(.209,.843),(.203,.828),(.146,.822)],pk,'y',sgn=-1,r=.002,depth=.004,cr=.004,off=.0125,h=.009)
+# kunci putar, dua tombol, dan tutup abu-abu di bawahnya
+ky=lambda z,o=0:-float(pk(np.array([0.]),np.array([z]))[0])-o
+panel('GlossBlack',[(-.046,.905),(.046,.905),(.050,.86),(.040,.748),(-.040,.748),(-.050,.86)],pk,'y',sgn=-1,r=.003,depth=.008,cr=.006,off=.004,h=.009)
+panel('SatinBlack',[(-.034,.848),(.034,.848),(.036,.80),(.032,.757),(-.032,.757),(-.036,.80)],pk,'y',sgn=-1,r=.004,depth=.008,cr=.007,off=.010,h=.008)
+kc=(0,ky(.815,.009),.815);kx=(0,-1,.10);rev('DarkMetal',kc,[(0,.0275),(.006,.0275),(.008,.0255),(.0075,.019)],axis=kx,n=48);rev('SatinBlack',kc,[(.006,.0190),(.010,.0185),(.011,.015),(.011,0)],axis=kx,n=40)
+for a in np.arange(0,2*np.pi,np.pi/6):
+    if abs(a-np.pi*1.5)>.3:tube('Stitch',[(.0225*math.cos(a),ky(.815,.0172),.815+.0225*math.sin(a)),(.0245*math.cos(a),ky(.815,.0170),.815+.0245*math.sin(a))],.0006,n=2,k=5,smooth=False,up=(0,1,0))
+tube('SatinBlack',[(-.006,ky(.815,.024),.830),(.005,ky(.815,.026),.802)],[.0052,.0068],n=8,k=14,sq=(1,1.7),up=(0,1,0))
+for x_ in(-.0155,.0155):box('GlossBlack',(x_,ky(.772,.012),.772),(.027,.008,.014),ch=.25);tube('Stitch',[(x_-.005,ky(.772,.0168),.772),(x_+.005,ky(.772,.0168),.772)],.0007,n=2,k=5,smooth=False,up=(0,1,0))
+panel('Silver',[(-.046,.738),(.046,.738),(.040,.640),(.030,.632),(-.030,.632),(-.040,.640)],pk,'y',sgn=-1,r=.007,depth=.012,cr=.006,off=.010,h=.009)
 # ================= MUKA =================
 fc=tps(symc([(0,1.05,.49),(0,1.0,.535),(0,.93,.600),(0,.875,.646),(0,.80,.684),(0,.745,.676),(0,.69,.655),(.05,.875,.637),(.05,.79,.674),(.05,.73,.663),(.10,1.0,.522),(.10,.90,.610),(.10,.82,.644),(.10,.74,.650),(.16,.93,.574),(.16,.85,.620),(.15,.78,.637),(.13,.70,.645),(.205,.88,.613),(.185,.80,.629),(.19,1.0,.497),(.175,.95,.548),(.19,1.05,.45),(.215,1.0,.485),(.215,.93,.566)]),1e-5)
 # topeng atas doff, sudut bodi yang masuk di atas lampu
@@ -243,31 +263,95 @@ _vs=quad(symc([(0,.895,.645),(0,1.05,.562),(0,1.20,.470),(.07,.90,.622),(.08,1.0
 vs=lambda u,v:_vs(u,v)+.020*np.clip((1.10-v)/.10,0,1)
 panel('Visor',sym([(0,.894),(.060,.907),(.090,.922),(.152,1.030),(.159,1.085),(.136,1.155),(.100,1.196),(.05,1.205),(0,1.207)]),vs,'y',r=.003,cr=.008,depth=.003)
 _w=lambda P,o:np.c_[np.array(P)[:,0],vs(np.array(P)[:,0],np.array(P)[:,1])+o,np.array(P)[:,1]]
-_L=LineString([(-.159,1.085),(-.152,1.030),(-.090,.922),(-.060,.907),(0,.894),(.060,.907),(.090,.922),(.152,1.030),(.159,1.085)]);tube('BlackPlastic',_w([_L.interpolate(i/90,normalized=True).coords[0] for i in range(91)],-.006),.0052,smooth=False,k=10)
+_L=LineString([(-.143,1.014),(-.090,.922),(-.060,.907),(0,.894),(.060,.907),(.090,.922),(.143,1.014)]);tube('BlackPlastic',_w([_L.interpolate(i/90,normalized=True).coords[0] for i in range(91)],-.006),.0052,smooth=False,k=10)
 for q in((.074,.932),(.136,1.045),(.030,.955)):rev('Metal' if q[0]>.05 else 'BlackPlastic',(q[0],float(vs(np.array([q[0]]),np.array([q[1]]))[0]),q[1]),[(-.001,.0085),(.002,.0085),(.0035,.0065),(.002,.004),(.002,0)],axis=(.2,1,.55),n=24,both=True)
 # ================= RUMAH SPIDO, STANG =================
-hood=[(.50,1.02,.13),(.46,1.075,.135),(.42,1.105,.13),(.385,1.095,.125),(.37,1.06,.12)]
-grid('BlackPlastic',np.array([[(math.sin(a)*w,y-.02*(1-math.cos(a)),.985+(z-.985)*max(math.cos(a),0)**.55) for a in np.linspace(-np.pi/2,np.pi/2,19)] for y,z,w in hood]))
-box('GlossBlack',(0,.415,1.035),(.19,.022,.085),rx(-.5));box('Dash',(0,.403,1.037),(.125,.006,.058),rx(-.5))
+hy=lambda z:.378+.55*(z-1.02)             # bidang bibir tudung, condong ke depan
+HO=[(.142,1.028),(.146,1.066),(.101,1.140),(.080,1.152),(0,1.156)];HI=[(.066,1.137),(.084,1.128),(.120,1.068),(.110,1.030)]
+panel('SatinBlack',HO+[(-a,b) for a,b in HO[:-1][::-1]]+[(-a,b) for a,b in HI[::-1]]+[(0,1.140)]+HI,lambda u,v:-hy(v),'y',sgn=-1,r=.006,depth=.030,cr=.003,h=.008)
+_h=LineString(sym(HO[::-1]) if 0 else HO+[(-a,b) for a,b in HO[::-1][1:]]);_q=np.array([_h.interpolate(i/60,normalized=True).coords[0] for i in range(61)])
+grid('SatinBlack',np.array([[(x*(.985-.12*k_),hy(z)+.006+(.030+.30*max(0,1.15-z))*k_,z-.003-.018*k_*k_) for x,z in _q] for k_ in np.linspace(0,1,7)]))
+mw=lambda o=0:(lambda u,v:-(hy(v)+.024)+o)
+my=lambda z,o=0:hy(z)+.024-o
+_i=LineString(HI[::-1]+[(0,1.140)]+[(-a,b) for a,b in HI]);_q=np.array([_i.interpolate(i/50,normalized=True).coords[0] for i in range(51)])
+grid('BlackPlastic',np.array([[(x*(1-.05*k_),hy(z)+.002+.024*k_,z-.003*k_) for x,z in _q] for k_ in np.linspace(0,1,4)]),balik=True)
+MF=[(0,1.139),(.064,1.136),(.081,1.126),(.117,1.068),(.108,1.040),(.092,1.026),(0,1.022)]
+panel('GlossBlack',sym(MF),mw(),'y',sgn=-1,r=.002,depth=.006,cr=.003,h=.012)
+# bingkai timbul: layar tengah dan dua mata panah
+def ringp(mt,o,t,off,dp=.006,r=.002):
+    P=Polygon(o);a=list(P.exterior.coords)[:-1];b=list(P.buffer(-t,join_style=2).exterior.coords)[:-1]
+    panel(mt,a,mw(off),'y',sgn=-1,r=r,depth=dp,cr=.0015,h=.006,holes_poly=[b])
+LC=[(-.046,1.098),(.046,1.098),(.047,1.054),(.040,1.046),(-.040,1.046),(-.047,1.054)]
+ringp('SatinBlack',LC,.0035,.0065);panel('LCD',list(Polygon(LC).buffer(-.0028,join_style=2).exterior.coords)[:-1],mw(.002),'y',sgn=-1,r=.0006,depth=.002,cr=.0005,h=.012)
+for s_ in(1,-1):
+    AR=[(s_*a,b) for a,b in[(.056,1.096),(.068,1.096),(.089,1.068),(.076,1.047),(.056,1.050)]];ringp('SatinBlack',AR,.0045,.0055)
+    panel('Arrow',[(s_*a,b) for a,b in[(.0625,1.088),(.0665,1.088),(.0800,1.068),(.0715,1.056),(.0625,1.057)]],mw(.003),'y',sgn=-1,r=.001,depth=.002,cr=.001,h=.006)
+    tube('SatinBlack',[(s_*.050,my(1.103,.005),1.103),(s_*.070,my(1.104,.005),1.104),(s_*.092,my(1.110,.004),1.110)],.0018,n=12,k=8,up=(0,1,0))
+    for a,b in(((.0735,1.0695),(.0665,1.0695)),((.0735,1.0695),(.0705,1.0725)),((.0735,1.0695),(.0705,1.0665))):tube('GlossBlack',[(s_*a[0],my(a[1],.0052),a[1]),(s_*b[0],my(b[1],.0052),b[1])],.0008,n=2,k=6,smooth=False,up=(0,1,0))
+tube('SatinBlack',[(-.050,my(1.103,.005),1.103),(.050,my(1.103,.005),1.103)],.0018,n=2,k=8,up=(0,1,0))
+for x_,m_ in((-.036,'TellR'),(-.026,'TellR'),(-.008,'TellB'),(.002,'TellO'),(.012,'TellG'),(.022,'TellO'),(.032,'TellR')):rev(m_,(x_,my(1.1115,.001),1.1115),[(0,.0030),(.0008,.0028),(.001,0)],axis=(0,-1,.5),n=6)
+panel('SatinBlack',[(-.026,1.134),(.026,1.134),(.018,1.122),(-.018,1.122)],mw(.004),'y',sgn=-1,r=.0015,depth=.004,cr=.001,h=.006)
+panel('Glass',sym(MF),mw(.011),'y',sgn=-1,r=.002,depth=.001,cr=.003,h=.02)
 panel('BlackPlastic',[(.49,-.135),(.49,.135),(.455,.165),(.42,.195),(.36,.226),(.31,.22),(.30,0),(.31,-.22),(.36,-.226),(.42,-.195),(.455,-.165)],lambda u,v:.995-.25*(.45-u)-.5*v*v,'z',r=.008,cr=.01,h=.016)
-hb=lambda u,v:1.058+.30*(u-.24)-1.3*v*v
-panel('SatinBlack',[(.35,-.070),(.35,.070),(.295,.145),(.25,.186),(.208,.182),(.178,.105),(.152,.045),(.152,-.045),(.178,-.105),(.208,-.182),(.25,-.186),(.295,-.145)],hb,'z',r=.014,depth=.030,cr=.016,h=.01)
-for s in(1,-1):panel('Panel',[(.335,s*.070),(.30,s*.118),(.255,s*.110),(.195,s*.078),(.20,s*.066),(.27,s*.082)],hb,'z',r=.003,depth=.005,cr=.003,off=.0035,h=.008)
-rev('Emblem',(0,.225,float(hb(.225,0))-.001),[(0,.0),(.004,0),(.005,.013),(.003,.015),(0,.016)],axis=(0,-.3,1),n=32)
-tube('DarkMetal',[(.12,.235,1.035),(.22,.215,1.045),(.37,.165,1.045)],.0111,both=True)
-tube('Seat',[(.235,.212,1.0455),(.30,.190,1.0455),(.352,.172,1.045)],[.0165,.0175,.0175,.0165],both=True,k=18)
-for i in range(7):
-    t=i/6;p=np.array([.245+.095*t,.209-.033*t,1.0455]);rev('BlackPlastic',p,[(-.002,.0174),(0,.0188),(.002,.0174)],axis=(.945,-.33,0),n=20,both=True)
-rev('Metal',(.352,.172,1.045),[(0,.0168),(.016,.0168),(.02,.013),(.02,0)],axis=(.945,-.33,0),n=24,both=True)
-box('BlackPlastic',(.205,.217,1.047),(.048,.045,.05),both=True);box('SatinBlack',(.203,.262,1.05),(.06,.055,.032),both=True);box('Reflector',(.212,.193,1.053),(.012,.006,.012))
-tube('DarkMetal',[(.215,.268,1.043),(.27,.262,1.036),(.34,.232,1.032),(.372,.214,1.032)],[.006,.0075,.007,.008],both=True,k=10)
-tube('BlackPlastic',[(.192,.245,1.06),(.194,.243,1.125)],[.0125,.0115,.009],n=6,both=True,k=18);tube('DarkMetal',[(.194,.243,1.12),(.197,.240,1.142),(.225,.222,1.172),(.285,.192,1.212)],.0058,both=True,k=14)
-# spion bersudut
-mo=[(.212,1.212),(.240,1.250),(.300,1.278),(.372,1.284),(.388,1.268),(.366,1.228),(.322,1.196),(.258,1.190)]
-mf=lambda u,v:np.full_like(u,-.165)+.0*u+.10*(u-.28)
-for s in(1,-1):
-    o=[(s*a,b) for a,b in mo];g=(lambda s:lambda u,v:-.165+.18*(s*u-.30)-.1*(v-1.23))(s);panel('BlackPlastic',o,lambda u,v,g=g:g(u,v)*1+.0,'y',sgn=-1,r=.005,depth=.004,cr=.008,h=.012);k=Polygon(o).buffer(-.0075);panel('Mirror',list(k.exterior.coords)[:-1],lambda u,v,g=g:g(u,v)+.0015,'y',sgn=-1,r=.001,depth=.002,cr=.004,h=.02)
-    g2=lambda u,v,g=g,s=s:-g(u,v)+.006+.022*np.clip(1-((s*u-.302)/.095)**2-((v-1.23)/.056)**2,0,1);panel('BlackPlastic',o,g2,'y',sgn=1,r=.008,depth=.008,cr=.008,h=.01)
+# penutup setang: sisi pengendara miring 45 derajat, sisi depan melandai ke spido
+by=lambda x,z:.198+.85*(z-1.01)+1.0*x*x
+OC=sym([(0,1.096),(.122,1.096),(.150,1.089),(.190,1.080),(.197,1.056),(.190,1.022),(.150,1.014),(.100,.996),(.058,.980),(0,.978)])
+panel('SatinBlack',OC,lambda u,v:-by(u,v),'y',sgn=-1,r=.010,depth=.018,cr=.008,h=.008)
+fy_=lambda u,v:by(u,np.full_like(v,1.094))+(1.096-v)*np.clip(.85-3.0*abs(u),.16,1)
+panel('SatinBlack',list(Polygon(OC).buffer(-.004).exterior.coords)[:-1],lambda u,v:fy_(u,v)+.006,'y',sgn=1,r=.012,depth=.001,cr=.004,h=.010)
+bw=lambda u,v:-by(u,v)
+panel('Seat',sym([(0,1.0935),(.067,1.0935),(.0655,1.058),(.0585,1.022),(.044,1.010),(0,1.008)]),bw,'y',sgn=-1,r=.007,depth=.008,cr=.003,off=.007,h=.007)
+for s_ in(1,-1):
+    panel('Seat',[(s_*a,b) for a,b in[(.0705,1.0935),(.106,1.0935),(.103,1.078),(.0655,1.031),(.0690,1.058)]],bw,'y',sgn=-1,r=.005,depth=.008,cr=.002,off=.0045,h=.007)
+    panel('Silver',[(s_*a,b) for a,b in[(.109,1.0935),(.126,1.0935),(.121,1.070),(.068,1.0065),(.0615,1.020),(.1065,1.0765)]],bw,'y',sgn=-1,r=.004,depth=.008,cr=.002,off=.0065,h=.006)
+logo('Emblem',(0,by(0,1.056)-.0068*1.3,1.056),(0,-1,.85),.0150)
+tube('DarkMetal',[(.196,.2235,1.046),(.22,.215,1.047),(.37,.165,1.045)],.0111,both=True)
+# grip: pangkal bergerigi, badan berlekuk, bandul ujung
+GA=np.array([.945,-.33,0]);GU=np.array([.33,.945,0]);G0=np.array([.250,.2055,1.046])
+rev('Seat',G0,[(-.002,.0),(-.002,.0215),(.003,.0215),(.006,.0180),(.012,.0172),(.060,.0165),(.100,.0172),(.108,.0185),(.111,.0185),(.112,0)],axis=GA,n=40,both=True)
+for i in range(11):
+    for m_ in range(14):
+        if i<5:
+            a=m_*2*np.pi/14+(i%2)*np.pi/14;p=G0+GA*(.014+i*.005)+.0172*(GU*math.cos(a)+np.array([0,0,1])*math.sin(a));rev('BlackPlastic',p,[(0,.0018),(.0011,0)],axis=GU*math.cos(a)+np.array([0,0,1])*math.sin(a),n=4,both=True)
+for w_ in range(5):
+    L_=[]
+    for t in np.linspace(0,1,26):
+        a=w_*2*np.pi/5+.45*math.sin(t*np.pi*2);L_.append(G0+GA*(.042+.060*t)+(.0168+.0003*math.sin(t*3))*(GU*math.cos(a)+np.array([0,0,1])*math.sin(a)))
+    tube('BlackPlastic',L_,.0012,smooth=False,k=6,both=True)
+rev('DarkMetal',G0+GA*.112,[(0,0),(0,.0165),(.004,.0185),(.014,.0185),(.019,.0150),(.021,.008),(.018,0)],axis=GA,n=28,both=True)
+# rumah saklar dengan tombol
+MR=np.array([[.945,.33,0],[-.33,.945,0],[0,0,1]])
+SC=np.array([.2235,.2155,1.046]);tl=math.radians(35);RX=np.array([[1,0,0],[0,math.cos(tl),math.sin(tl)],[0,-math.sin(tl),math.cos(tl)]])
+def sb(mt,o,sz,sd,ch=.25):   # o: posisi lokal (sepanjang stang, belakang, atas) di muka saklar
+    M_=MR@RX;V0=len(BUF.get(('body',mt),[[],[],0])[0]);c=SC+M_@np.array([o[0],-o[1],o[2]])
+    sz=np.array(sz)/2;q=min(sz)*ch*2;rg=lambda x,i:[(x,y*(sz[1]-i),z*(sz[2]-i)) for y,z in((1,1),(-1,1),(-1,-1),(1,-1))]
+    Gm=np.array([rg(-sz[0],q),rg(-sz[0]+q,0),rg(sz[0]-q,0),rg(sz[0],q)])@M_.T+c
+    if sd<0:Gm=Gm*[-1,1,1]
+    grid(mt,Gm,closev=True,caps=True)
+for sd in(1,-1):
+    sb('SatinBlack',(0,0,0),(.048,.040,.060),sd,.3);sb('BlackPlastic',(-.0005,0,0),(.0495,.034,.002),sd)
+    F_=.0215
+    if sd>0:
+        sb('GlossBlack',(-.008,F_,.019),(.022,.006,.013),1);sb('GlossBlack',(.004,F_,.001),(.020,.007,.010),1);sb('GlossBlack',(-.002,F_,-.017),(.018,.006,.012),1)
+        for x_,z_ in((.013,.021),(.013,.014),(-.012,.002),(.014,-.016)):sb('Stitch',(x_,.0203,z_),(.005,.0010,.0016),1)
+        sb('Reflector',(-.014,.0206,.002),(.005,.002,.005),1)
+    else:
+        sb('GlossBlack',(.008,F_,.019),(.016,.007,.014),-1);sb('GlossBlack',(-.012,F_,.016),(.013,.007,.021),-1);sb('GlossBlack',(.006,F_+.001,.001),(.012,.009,.008),-1);sb('GlossBlack',(.008,F_,-.014),(.019,.006,.011),-1);sb('SatinBlack',(.006,.012,-.034),(.030,.024,.013),-1,.3)
+        for x_,z_ in((-.012,.016),(.008,-.014),(.006,-.001)):sb('Stitch',(x_,.0253,z_),(.006,.0010,.0016),-1)
+# tabung minyak rem, tuas, kabel
+box('SatinBlack',(.196,.270,1.062),(.056,.050,.026),both=True,ch=.3);box('GlossBlack',(.196,.270,1.077),(.048,.042,.005),both=True)
+for q in((.178,.270),(.214,.270)):rev('Metal',(q[0],q[1],1.0792),[(0,.0032),(.0012,.0030),(.0015,0)],axis=(0,0,1),n=12,both=True)
+tube('DarkMetal',[(.212,.272,1.046),(.262,.264,1.038),(.335,.235,1.034),(.366,.219,1.034)],[.0065,.0078,.0072,.0070],both=True,k=12,sq=(1.25,.75));rev('DarkMetal',(.368,.218,1.034),[(-.008,0),(-.007,.007),(0,.0095),(.007,.007),(.008,0)],axis=GA,n=18,both=True)
+tube('BlackPlastic',[(.222,.232,1.018),(.200,.245,.992),(.150,.262,.985),(.090,.30,.975)],.0034,k=8);tube('BlackPlastic',[(.215,.240,1.016),(.190,.252,.985),(.135,.270,.978),(.085,.30,.965)],.0030,k=8)
+# tangkai spion bersarung karet dan spion bersayap
+tube('BlackPlastic',[(.172,.248,1.070),(.172,.246,1.105),(.172,.244,1.140)],[.0150,.0128,.0112],n=10,both=True,k=20);rev('GlossBlack',(.172,.249,1.082),[(-.004,0),(-.004,.019),(.002,.019),(.003,.015)],axis=(0,-.05,1),n=28,both=True)
+tube('DarkMetal',[(.172,.244,1.138),(.173,.243,1.160),(.190,.235,1.178),(.262,.222,1.232),(.290,.216,1.250)],.0056,both=True,k=14)
+mo=[(.258,1.251),(.272,1.281),(.306,1.300),(.404,1.284),(.424,1.279),(.398,1.244),(.320,1.211),(.266,1.231)]
+mg=[(.264,1.252),(.277,1.278),(.307,1.294),(.392,1.280),(.396,1.272),(.390,1.247),(.320,1.2175),(.271,1.234)]
+for s_ in(1,-1):
+    g=lambda u,v,s_=s_:-.192+.16*(s_*u-.34)-.1*(v-1.255)
+    panel('BlackPlastic',[(s_*a,b) for a,b in mo],g,'y',sgn=-1,r=.003,depth=.004,cr=.004,h=.010);panel('Mirror',[(s_*a,b) for a,b in mg],lambda u,v,g=g:g(u,v)+.0012,'y',sgn=-1,r=.001,depth=.002,cr=.004,h=.02)
+    panel('SatinBlack',[(s_*a,b) for a,b in mo],lambda u,v,g=g,s_=s_:-g(u,v)+.006+.026*np.clip(1-((s_*u-.335)/.085)**2-((v-1.256)/.055)**2,0,1),'y',sgn=1,r=.007,depth=.008,cr=.004,h=.008)
 # ================= JOK =================
 yt=[.016,.0,-.015,-.035,-.06,-.10,-.14,-.25,-.33,-.40,-.45,-.50,-.55,-.65,-.72,-.765]
 zt=[.625,.655,.680,.708,.738,.765,.776,.780,.790,.815,.846,.880,.893,.901,.900,.893]
@@ -286,6 +370,9 @@ sm=lambda a,x:[(x*w*.985,y,b+(t-b)*a+.0008) for y,t,b,w in zip(Y[4:-3],ZT[4:-3],
 tube('BlackPlastic',sm(.735,1.0),.0016,smooth=False,both=True,k=6)
 for k_ in (33,36):
     y,t,b,w=Y[k_],ZT[k_],ZB[k_],HW[k_];tube('BlackPlastic',np.c_[sec[4:-4,0]*w,np.full(33,y),b+(t-b)*sec[4:-4,1]+.0005],.0014,smooth=False,k=6)
+for s_ in(1,-1):
+    L_=[(s_*.60*HW[k],Y[k],ZB[k]+(ZT[k]-ZB[k])*np.interp(.60*.62/.80,sec[20:,0],sec[20:,1]) if 0 else ZB[k]+(ZT[k]-ZB[k])*np.interp(.60,sec[20:,0],sec[20:,1])+.0006) for k in range(3,62)];tube('GlossBlack',L_,.0012,smooth=False,k=6)
+    for k in range(0,57,1):tube('Stitch',[np.array(L_[k])+[s_*.004,0,-.0002],np.array(L_[k])*.45+np.array(L_[k+1])*.55+[s_*.004,0,-.0002]],.0008,n=2,k=5,smooth=False)
 # ================= BEHEL, BUNTUT =================
 rl=spl([(.176,-.565,.806),(.189,-.64,.833),(.191,-.725,.857),(.182,-.785,.880),(.146,-.832,.906),(.07,-.847,.913),(0,-.850,.914)],60);rl=np.vstack([rl,(rl*[-1,1,1])[-2::-1]])
 tg=np.gradient(rl,axis=0);tg/=np.linalg.norm(tg,axis=1)[:,None];sd=np.cross(tg,[0,0,1]);sd/=np.linalg.norm(sd,axis=1)[:,None];up=np.cross(sd,tg);n=len(rl);a=np.linspace(0,1,n);wd=np.interp(np.abs(a-.5)*2,[0,.5,.85,1],[.036,.031,.022,.008]);tk=np.interp(np.abs(a-.5)*2,[0,.7,1],[.0165,.0135,.006])
@@ -309,14 +396,6 @@ for s_ in(1,-1):
     panel('GlossBlack',list(Polygon(vn).buffer(.005,join_style=2).exterior.coords)[:-1],ut,'y',sgn=-1,r=.002,cr=.001,depth=.006,off=.002,h=.007);panel('Headlamp',vn,ut,'y',sgn=-1,r=.003,cr=.002,depth=.004,off=.0045,h=.006)
     # garis celah panel atas ekor
     q0=np.linspace(.060,.138,20)*s_;zz=np.interp(abs(q0),[.06,.10,.158],[.860,.854,.836]);tube('GlossBlack',np.c_[q0,-tf(q0,zz)-.0005,zz],.0014,smooth=False,k=6,up=(0,1,0))
-def logo(mt,c,ax_,r):   # cakram emblem dengan tiga garpu
-    ax_=np.array(ax_,float);ax_/=np.linalg.norm(ax_);u=np.cross(ax_,[0,0,1]);u/=np.linalg.norm(u);v=np.cross(u,ax_);c=np.array(c)
-    rev('EmblemDark',c,[(0,0),(.0015,0),(.0015,r*.9),(0,r*.9)][::-1],axis=ax_,n=32);rev(mt,c,[(0,r),(.0032,r),(.0038,r*.94),(.0032,r*.86),(0,r*.86)],axis=ax_,n=40)
-    for k in range(3):
-        a=np.pi/2+k*2*np.pi/3;d=u*math.cos(a)+v*math.sin(a);e=-u*math.sin(a)+v*math.cos(a)
-        o_=c+ax_*.0022
-        tube(mt,[o_,o_+d*r*.36],r*.085,n=2,k=8,up=ax_);tube(mt,[o_+d*r*.33,o_+d*r*.90],r*.065,n=2,k=8,up=ax_)
-        for w in(-1,1):tube(mt,[o_+d*r*.34,o_+d*r*.40+e*w*r*.17,o_+d*r*.55+e*w*r*.215,o_+d*r*.84+e*w*r*.215],r*.06,n=14,k=8,up=ax_)
 logo('Emblem',(0,-.8515,.828),(0,-1,.12),.0175)
 for s in(1,-1):
     y,z=.466,.818;h_=.004;w=lambda a,b:float(shield(np.array([a]),np.array([b]))[0]);nr=np.array([1,-(w(y+h_,z)-w(y-h_,z))/2/h_,-(w(y,z+h_)-w(y,z-h_))/2/h_]);logo('Emblem',(s*(w(y,z)+.0005),y,z),nr*[s,1,1],.0215)
@@ -377,11 +456,24 @@ rev('SatinBlack',(-.178,-.655,.262),[(0,.078),(-.010,.076),(-.016,.068),(-.017,.
 for q in((-.29,.30),(-.42,.305),(-.56,.305),(-.29,.20),(-.44,.20),(-.56,.20)):rev('Metal',(-.166,*q),[(-.014,0),(-.014,.005),(-.010,.007),(0,.007)],n=14)
 tube('DarkMetal',[(-.19,-.42,.215),(-.205,-.44,.20),(-.215,-.46,.13)],.006)
 slab('DarkMetal',[(-.24,.36),(-.50,.34),(-.66,.31),(-.66,.22),(-.45,.18),(-.22,.19)],.095)
-# sisi kanan: tutup radiator, lengan ayun
-panel('BlackPlastic',[(-.20,.34),(-.335,.34),(-.345,.20),(-.21,.20)],lambda u,v:np.full_like(u,.170),sides=(1,),r=.006,depth=.07,cr=.02)
-for i in range(6):tube('SatinBlack',[(.172,-.222,.222+.02*i),(.172,-.322,.222+.02*i)],.0042,n=2,k=8)
-box('DarkMetal',(.135,-.50,.262),(.035,.34,.06),rx(0));rev('Metal',(.14,-.655,.262),[(0,.03),(.02,.028),(.024,.018),(.034,.016),(.034,0)],n=24)
-box('DarkMetal',(.095,-.56,.315),(.045,.075,.05),rx(.4))
+# sisi kanan, koordinat dari foto samping kanan (W: dunia -> kerangka model)
+W_=lambda L:[(y+PITCH*(z-.24),z+PITCH*(.667-y)) for y,z in L]
+pt=lambda x,y,z:(x,*W_([(y,z)])[0])
+cst=lambda c:(lambda u,v:np.full_like(u,c))
+RO=W_([(-.432,.405),(-.405,.425),(-.335,.422),(-.285,.395),(-.262,.335),(-.208,.275),(-.212,.208),(-.250,.190),(-.300,.196),(-.415,.222),(-.418,.236),(-.392,.262),(-.398,.345)])
+RI=W_([(-.380,.330),(-.268,.304),(-.222,.268),(-.226,.216),(-.256,.206),(-.366,.240)])
+panel('BlackPlastic',RO,cst(.176),sides=(1,),r=.006,depth=.06,cr=.006,h=.009,holes_poly=[RI]);ip=Polygon(RI).buffer(.004,join_style=2);e_=list(ip.exterior.coords)[:-1];panel('SatinBlack',e_,cst(.181),sides=(1,),r=.002,depth=.01,cr=.002,h=.008,holes_poly=[list(Polygon(RI).buffer(-.003,join_style=2).exterior.coords)[:-1]])
+panel('GlossBlack',RI,cst(.150),sides=(1,),r=.001,depth=.004,cr=.001,h=.014)
+for q in(0,1,2):   # kisi lengkung berbentuk V
+    y_=-.345+.044*q;L_=[pt(.166,y_+.012,.322-.010*q),pt(.172,y_-.012,.296-.008*q),pt(.172,y_-.006,.262-.004*q),pt(.166,y_+.032,.222)];tube('SatinBlack',L_,[.010,.0125,.0125,.010],n=20,k=14,sq=(1.3,.7))
+for q in((-.412,.392),(-.398,.243),(-.305,.405),(-.226,.222)):rev('Metal',pt(.176,*q),[(0,.0065),(.004,.006),(.005,.003),(.003,0)],n=16)
+panel('SatinBlack',W_([(-.42,.214),(-.25,.186),(-.235,.176),(-.30,.168),(-.40,.190)]),cst(.172),sides=(1,),r=.004,depth=.05,cr=.003)
+# lengan ayun, kaliper, baut
+tube('DarkMetal',[pt(.125,-.34,.265),pt(.135,-.48,.262),pt(.138,-.60,.252),pt(.136,-.675,.250)],[.030,.026,.026,.030],n=14,k=18,sq=(.6,1.1))
+rev('Metal',pt(.150,-.673,.250),[(0,.022),(.006,.022),(.008,.016),(.018,.0155),(.020,.012),(.026,.011),(.026,0)],n=6);rev('DarkMetal',pt(.140,-.673,.250),[(0,.036),(.008,.035),(.012,.028),(.012,0)],n=32)
+box('DarkMetal',pt(.098,-.745,.300),(.046,.062,.085),rx(-.7),ch=.3);box('BlackPlastic',pt(.122,-.745,.300),(.010,.046,.066),rx(-.7),ch=.3)
+for q in((-.735,.283),(-.768,.318),(-.612,.221),(-.452,.346),(-.425,.275)):rev('Metal',pt(.132,*q),[(0,.011),(.006,.011),(.0065,.0075),(.013,.0075),(.014,.005),(.014,0)],n=18)
+tube('BlackPlastic',[pt(.120,-.76,.33),pt(.125,-.66,.345),pt(.120,-.52,.33),pt(.11,-.42,.30)],.004)
 # sok belakang ganda dengan tabung emas
 for s in(1,-1):
     a=np.array([s*.125,-.640,.300]);b=np.array([s*.135,-.625,.655]);d=b-a;tube('BlackPlastic',[a,a+d*.45],.016,n=3,k=16);tube('Metal',[a+d*.4,b],.007,n=3,k=12)
@@ -389,15 +481,28 @@ for s in(1,-1):
     for q in(.18,.88):rev('SatinBlack',a+d*q,[(-.006,0),(-.006,.034),(.006,.034),(.006,0)],axis=d,n=24)
     c0=np.array([s*.142,-.700,.515]);c1=np.array([s*.146,-.690,.640]);dd=c1-c0;rev('Gold',c0,[(0,0),(0,.017),(.004,.021),(.018,.021),(.020,.0195),(.085,.0195),(.087,.021),(.100,.021)],axis=dd,n=28);rev('Metal',c0,[(.100,.0215),(.122,.0215),(.126,.018),(.126,0)],axis=dd,n=28);box('Metal',(s*.140,-.66,.655),(.03,.07,.018))
 # ================= KNALPOT (KANAN) =================
-tube('DarkMetal',[(.06,-.16,.20),(.12,-.22,.165),(.165,-.32,.175),(.185,-.42,.215)],.0145)
-ax0=np.array([.190,-.43,.222]);ax1=np.array([.222,-.865,.445]);d=ax1-ax0;L=np.linalg.norm(d)
-rev('Exhaust',ax0,[(-.02,.016),(.0,.030),(.03,.046),(.06,.053),(L-.06,.057),(L-.03,.056)],axis=d,n=48);rev('Metal',ax0,[(L-.032,.0565),(L-.028,.058),(L-.010,.057),(L+.018,.046),(L+.030,.034),(L+.032,.029),(L+.028,.026),(L-.04,.025)],axis=d,n=48);rev('BlackPlastic',ax0,[(L-.03,.0255),(L-.03,0)],axis=d,n=32)
-# pelindung panas
-u=np.cross(d/L,[0,0,1]);u/=np.linalg.norm(u);u=u if u[0]>0 else -u;v=np.cross(u,d/L);v=v if v[2]>0 else -v;G=[]
-for t in np.linspace(.12,.80,24):
-    e_=max(math.sin(np.pi*(t-.12)/.68),0)**.35;G.append([ax0+d*t+(.064)*(u*math.cos(a)+v*math.sin(a)) for a in np.linspace(-.75*e_-.05,1.0*e_+.05,13)])
-grid('SatinBlack',np.array(G)[:,::-1])
-for t in(.22,.68):rev('Metal',ax0+d*t+u*.062+v*.008,[(0,.007),(.004,.006),(.005,0)],axis=u,n=14)
+tube('BlackPlastic',[pt(.06,-.02,.185),pt(.105,-.12,.165),pt(.130,-.24,.155)],.0155,n=14,k=18);tube('SatinBlack',[pt(.128,-.23,.155),pt(.134,-.25,.155),pt(.150,-.36,.158),pt(.155,-.385,.165)],[.016,.0215,.0215,.016],n=14,k=20);tube('BlackPlastic',[pt(.154,-.38,.163),pt(.172,-.43,.190),pt(.190,-.47,.245),pt(.198,-.505,.272)],[.0155,.0155,.019,.024],n=14,k=18)
+MC=np.array([(-.440,.246,.010,.016),(-.462,.256,.021,.026),(-.50,.274,.036,.037),(-.56,.300,.053,.047),(-.64,.336,.066,.054),(-.74,.381,.072,.057),(-.84,.427,.071,.057),(-.900,.455,.066,.054),(-.930,.469,.060,.050),(-.938,.473,.052,.043)])
+MS=np.r_[0,np.cumsum(np.hypot(np.diff(MC[:,0]),np.diff(MC[:,1])))];MI=[PchipInterpolator(MS,MC[:,i]) for i in range(4)];MX=.212
+md=np.array([MC[-1,0]-MC[0,0],MC[-1,1]-MC[0,1]]);md/=np.linalg.norm(md);mn=np.array([-md[1],md[0]]);mn=mn if mn[1]>0 else -mn
+def msec(t,g=0,n=44):   # penampang segi delapan membulat
+    c=np.array([MI[0](t),MI[1](t)]);h_,w_=MI[2](t)+g,MI[3](t)+g;o=[]
+    for a in np.linspace(0,2*np.pi,n,endpoint=False):
+        ca_,sa=math.cos(a),math.sin(a);r_=(abs(ca_)**3.2+abs(sa)**3.2+.55*abs(ca_*sa)**1.6)**(-1/3.2);p=c+mn*h_*r_*sa;o.append(pt(MX+.02*min(1,t/.25)*0+w_*r_*ca_,*p))
+    return o
+def mside(u,v):
+    u=np.asarray(u,float);v=np.asarray(v,float);P_=np.c_[u,v];wy=u-PITCH*(v-.24);wz=v-PITCH*(.667-u);t=np.clip((wy-MC[0,0])*md[0]+(wz-MC[0,1])*md[1],0,MS[-1]);q=((wy-MI[0](t))*mn[0]+(wz-MI[1](t))*mn[1])/MI[2](t)
+    return MX+MI[3](t)*(1-np.clip(abs(q),0,.999)**3.2)**(1/3.2)
+grid('Exhaust',np.array([msec(t) for t in np.linspace(0,MS[-1],46)]),closev=True,caps=True)
+# pelindung panas, garis lis, dan tutup ujung dengan lubang
+panel('SatinBlack',W_([(-.752,.452),(-.700,.432),(-.620,.390),(-.550,.347),(-.492,.300),(-.462,.264),(-.505,.262),(-.580,.263),(-.630,.281),(-.668,.318),(-.700,.372)]),mside,sides=(1,),r=.006,depth=.016,cr=.004,off=.0055,h=.008)
+tube('SatinBlack',[(float(mside([a],[b])[0])+.0005,a,b) for a,b in W_([(-.478,.250),(-.56,.246),(-.64,.268),(-.72,.304),(-.80,.341)])],.0026,n=30,k=8)
+rev('Metal',(float(mside(*[np.array([q]) for q in W_([(-.566,.287)])[0]])[0])+.004,*W_([(-.566,.287)])[0]),[(0,.0075),(.004,.0070),(.005,.004),(.0035,0)],n=18)
+grid('SatinBlack',np.array([msec(t,g) for t,g in((MS[-1]-.100,.000),(MS[-1]-.098,.0035),(MS[-1]-.050,.0038),(MS[-1]-.016,.0030),(MS[-1]-.004,-.001),(MS[-1],-.009))]),closev=True,caps=False)
+e0=np.array(pt(MX,*(MC[-1,:2]+md*.0005)));ex=np.array([0,*(np.array(W_([tuple(MC[-1,:2]+md)])[0])-np.array(W_([tuple(MC[-1,:2])])[0]))]);ex/=np.linalg.norm(ex)
+rev('Metal',e0,[(0,.027),(.008,.027),(.010,.0245),(.008,.022),(-.050,.021)],axis=ex,n=36);rev('GlossBlack',e0,[(-.045,.021),(-.045,0)],axis=ex,n=24)
+HL=W_([(-.921,.484),(-.884,.484),(-.868,.452),(-.890,.444)]);panel('GlossBlack',HL,mside,sides=(1,),r=.002,depth=.004,cr=.004,off=.0052,h=.006);panel('SatinBlack',list(Polygon(HL).buffer(.005,join_style=2).exterior.coords)[:-1],mside,sides=(1,),r=.003,depth=.006,cr=.005,off=.0068,h=.006,holes_poly=[HL])
+rev('Metal',(float(mside(*[np.array([q]) for q in W_([(-.832,.418)])[0]])[0]),*W_([(-.832,.418)])[0]),[(0,.0070),(.004,.0065),(.005,.004),(.0035,0)],n=18)
 # ================= PIJAKAN, STANDAR =================
 tube('Metal',[(.180,-.300,.428),(.196,-.335,.462),(.204,-.378,.503)],[.016,.014,.010],both=True,sq=(1,.8));box('Metal',(.172,-.312,.425),(.03,.035,.03),both=True)
 tube('BlackPlastic',[(-.135,-.20,.19),(-.16,-.28,.155),(-.175,-.42,.135)],.0095);rev('BlackPlastic',(-.178,-.43,.133),[(-.012,0),(-.012,.018),(.006,.02),(.006,0)],axis=(1,0,0),n=18)
