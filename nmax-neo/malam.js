@@ -192,10 +192,27 @@ scene.add(new THREE.HemisphereLight(0x33506b, 0x0a0806, .5));
 const bike = new THREE.Group(); scene.add(bike); const wheels = []; let paint; const mats = {};
 function bumpTex(size, fn, rep) { const c = document.createElement('canvas'); c.width = c.height = size; fn(c.getContext('2d'), size); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); t.anisotropy = 8; return t; }
 function planarUV(geo, f) { geo = geo.index ? geo.toNonIndexed() : geo; const p = geo.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i += 3) f(p, i, uv); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return geo; }
-let laju = () => {};
+let laju = () => {}; const kmh = { value: 40 }, orang = new THREE.Group(), kepala = [];
+/* laju video: 40 km/jam, gas dibuka di detik 3,6, 110 km/jam di detik 7,1 */
+const vVideo = t => { const x = THREE.MathUtils.clamp((t - 3.6) / 3.5, 0, 1); return 40 + 70 * x * x * (3 - 2 * x); };
+const jarak = [0]; for (let i = 0; i < 480 * 12; i++) jarak.push(jarak[i] + vVideo((i + .5) / 480) / 3.6 / 480);
+const sVideo = t => { const i = Math.max(t, 0) * 480, k = Math.floor(i); return jarak[k] + (jarak[k + 1] - jarak[k]) * (i - k); };
+/* pengendara: warna dari vertex, kain bergetar kena angin sesuai laju */
+const pengendara = new GLTFLoader().loadAsync('./pengendara.glb').then(g => {
+  const nama = document.createElement('canvas'); nama.width = 768; nama.height = 260; const x = nama.getContext('2d'); x.fillStyle = '#e9ecef'; x.font = '900 italic 220px "Arial Black", "Inter", system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('RIZAL', 384, 140, 740);
+  const tn = new THREE.CanvasTexture(nama); tn.colorSpace = THREE.SRGBColorSpace; tn.anisotropy = 8; tn.flipY = false;
+  const kain = (o, a) => { const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, side: THREE.DoubleSide, ...o }); m.customProgramCacheKey = () => 'kain' + a; m.onBeforeCompile = s => { s.uniforms.kmh = kmh; s.uniforms.waktu = time;
+    s.vertexShader = 'uniform float kmh,waktu;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      float an=${a.toFixed(4)}*pow(kmh/110.,1.5)*smoothstep(-.05,.25,position.z+.1*abs(position.x))*smoothstep(1.42,1.3,position.y);transformed+=normal*an*(sin(position.y*48.-waktu*61.+position.x*22.)+.6*sin(position.y*83.+position.x*57.-waktu*97.));`); }; return m; };
+  const R = { R_Jaket: kain({ roughness: .72, sheen: .3, sheenRoughness: .5, sheenColor: new THREE.Color(.25, .27, .30) }, .0022), R_Celana: kain({ roughness: .85, sheen: .2, sheenColor: new THREE.Color(.15, .18, .25) }, .0008), R_Sarung: kain({ roughness: .55 }, 0), R_Sepatu: kain({ roughness: .5 }, 0),
+    R_Helm: kain({ roughness: .22, clearcoat: 1, clearcoatRoughness: .03 }, 0), R_HelmHitam: kain({ roughness: .3 }, 0), R_Tali: kain({ roughness: .6 }, .0022), R_Visor: new THREE.MeshPhysicalMaterial({ color: 0x040608, roughness: .05, clearcoat: 1, clearcoatRoughness: .02, side: THREE.DoubleSide }),
+    R_Nama: new THREE.MeshPhysicalMaterial({ map: tn, transparent: true, roughness: .45, emissive: 0xffffff, emissiveMap: tn, emissiveIntensity: .05, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }) };
+  g.scene.traverse(o => { if (!o.isMesh) return; const n = o.material.name; o.material = R[n]; o.castShadow = n !== 'R_Nama'; o.receiveShadow = true; if (/Helm|Visor/.test(n)) kepala.push(o); });
+  orang.add(g.scene);
+});
 const ready = new GLTFLoader().loadAsync('./motor-neo.glb', e => { const m = document.getElementById('muat'); if (m) m.textContent = `Memuat motor, ${(e.loaded / 1048576).toFixed(1)} MB`; })
   .catch(async () => { const b = atob((await import('./motor-neo.js')).default); return new GLTFLoader().parseAsync(Uint8Array.from(b, c => c.charCodeAt(0)).buffer, ''); })
-  .then(g => {
+  .then(async g => {
   const phys = (o) => new THREE.MeshPhysicalMaterial({ side: THREE.DoubleSide, ...o });
   const layar = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 566; const x = c.getContext('2d');
     x.fillStyle = '#0a1fd0'; x.fillRect(0, 0, 1024, 566); x.fillStyle = x.strokeStyle = '#e8f0ff';
@@ -209,8 +226,8 @@ const ready = new GLTFLoader().loadAsync('./motor-neo.glb', e => { const m = doc
     x.lineWidth = 9; x.beginPath(); x.moveTo(110, 82); x.lineTo(180, 122); x.lineTo(850, 122); x.lineTo(920, 82); x.moveTo(110, 440); x.lineTo(180, 392); x.lineTo(850, 392); x.lineTo(920, 440); x.stroke();
     for (let i = 0; i < 6; i++) { x.globalAlpha = i < 1 ? .35 : 1; x.fillRect(40, 92 + i * 64, 62, 54); } x.globalAlpha = 1; x.beginPath(); x.moveTo(985, 70); x.lineTo(945, 100); x.lineTo(945, 430); x.lineTo(985, 480); x.stroke();
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-    let kini = -1; laju = v => { v = Math.round(v); if (v === kini) return; kini = v; x.fillStyle = '#0a1fd0'; x.fillRect(360, 132, 345, 240); x.fillStyle = x.strokeStyle = '#e8f0ff';
-      if (v > 9) seg(390, 155, 120, 190, 32, v / 10 | 0); seg(560, 155, 120, 190, 32, v % 10); t.needsUpdate = true; }; laju(40); return t; })();
+    let kini = -1; laju = v => { v = Math.round(v); if (v === kini) return; kini = v; x.fillStyle = '#0a1fd0'; x.fillRect(325, 132, 380, 240); x.fillStyle = x.strokeStyle = '#e8f0ff';
+      if (v > 99) seg(220, 155, 120, 190, 32, 1); if (v > 9) seg(390, 155, 120, 190, 32, (v / 10 | 0) % 10); seg(560, 155, 120, 190, 32, v % 10); t.needsUpdate = true; }; laju(40); return t; })();
   const flake = bumpTex(256, (x, n) => { const d = x.createImageData(n, n); for (let i = 0; i < d.data.length; i += 4) { const v = 120 + rnd() * 30; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); }, [14, 14]);
   const leather = bumpTex(256, (x, n) => { x.fillStyle = '#888'; x.fillRect(0, 0, n, n); for (let i = 0; i < 1700; i++) { const v = 70 + rnd() * 120 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.beginPath(); x.arc(rnd() * n, rnd() * n, 1.5 + rnd() * 3, 0, 7); x.fill(); } }, [5, 5]);
   const tread = bumpTex(512, (x, n) => { x.fillStyle = '#fff'; x.fillRect(0, 0, n, n); x.strokeStyle = '#000'; x.lineCap = 'round';
@@ -255,7 +272,7 @@ const ready = new GLTFLoader().loadAsync('./motor-neo.glb', e => { const m = doc
     if (['Seat', 'BlackPlastic', 'Paint'].includes(n)) o.geometry = planarUV(o.geometry, (p, i, uv) => { for (let k = 0; k < 3; k++) { uv[(i + k) * 2] = p.getZ(i + k) * 1.5; uv[(i + k) * 2 + 1] = (p.getX(i + k) + p.getY(i + k)) * 1.5; } });
   }
   g.scene.traverse(o => { if (/^Wheel_(Front|Rear)$/.test(o.name)) wheels.push(o); });
-  bike.add(g.scene);
+  bike.add(g.scene, orang); await pengendara;
   // sorot lampu depan di kabut
   const bm = new THREE.Mesh(new THREE.CylinderGeometry(.05, 1.15, 6, 40, 1, true).translate(0, -3, 0).rotateX(Math.PI / 2 - .045), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { t: time, dist },
@@ -324,21 +341,22 @@ function size(w, h, pr) { W = w; H = h; renderer.setPixelRatio(pr); renderer.set
 function pose(t, s) {
   time.value = t; dist.value = s; grade.uniforms.t.value = t % 10; world.position.z = s % L;
   for (const w of wheels) w.rotation.x = -s / (w.name === 'Wheel_Front' ? .242 : .256);
-  const m = moving.value; laju(m * 40); bike.position.y = m * .004 * Math.sin(t * 13); bike.rotation.z = m * .006 * Math.sin(t * 1.9); bike.rotation.x = m * .0025 * Math.sin(t * 9.1);
+  const m = moving.value; laju(kmh.value); bike.position.y = m * .004 * Math.sin(t * 13); bike.rotation.z = m * .006 * Math.sin(t * 1.9); bike.rotation.x = m * .0025 * Math.sin(t * 9.1);
   const b = ((s % LAMP) + LAMP) % LAMP; lampL.forEach((l, i) => l.position.set(i % 2 ? 3.9 : -3.9, 6.7, b - (i < 2 ? 0 : LAMP)));
 }
 function setColor(n) { const c = COLORS[n]; paint.color.set(c[0]); paint.metalness = c[1]; }
 const POTONG = [
-  [0, 2.1, 30, [1.15, .42, -5.6], [1.75, .58, -4.0], [0, .74, 0], [0, .76, 0]],
-  [2.1, 3.9, 36, [-3.5, .42, -1.7], [-3.4, .58, .45], [0, .56, -.50], [0, .60, .20]],
-  [3.9, 5.6, 40, [.10, 1.50, .72], [-.05, 1.42, .52], [0, 1.02, -.55], [0, 1.03, -.60]],
-  [5.6, 8, 32, [.95, .60, 3.6], [1.75, 1.30, 5.4], [0, .68, .2], [0, .84, -.1]]];
+  [0, 2.25, 30, 30, [1.25, .50, -7.0], [1.75, .72, -5.3], [0, .90, 0], [0, .92, 0]],
+  [2.25, 4.5, 44, 44, [-3.55, .62, -1.55], [-3.45, .80, .55], [0, .86, -.42], [0, .90, .22]],
+  [4.5, 7.5, 80, 42, [0, 1.67, .17], [0, 1.44, -.02], [0, 1.16, -.47], [0, 1.085, -.40]],
+  [7.5, 10, 34, 34, [.95, .70, 3.9], [1.8, 1.35, 7.0], [0, .92, .1], [0, 1.0, -.3]]];
 function cineCam(t) {
-  const c = POTONG.find(c => (Math.floor(t * 24 + 1e-4) + .5) / 24 < c[1]) || POTONG[3], a = (t - c[0]) / (c[1] - c[0]), e = a + .5 * (a * a * (3 - 2 * a) - a), m = (p, q, i) => p[i] + (q[i] - p[i]) * e, g = .004;
+  const c = POTONG.find(c => (Math.floor(t * 24 + 1e-4) + .5) / 24 < c[1]) || POTONG[3], a = (t - c[0]) / (c[1] - c[0]), e = a + .5 * (a * a * (3 - 2 * a) - a), m = (p, q, i) => p[i] + (q[i] - p[i]) * e, g = .003 + .006 * (vVideo(t) - 40) / 70, fov = c[2] + (c[3] - c[2]) * e;
   berkas.visible = c !== POTONG[1];   // kamera samping berada di dalam berkas lampu jalan
-  if (camera.fov !== c[2]) { camera.fov = c[2]; camera.updateProjectionMatrix(); }
-  const dek = c === POTONG[2]; key.intensity = dek ? 0 : 130; Object.assign(mats.GlossBlack, { clearcoat: dek ? .001 : 1, specularIntensity: dek ? 0 : 1 });   // tombol tidak silau
-  camera.position.set(m(c[3], c[4], 0) + g * Math.sin(t * 5.1), m(c[3], c[4], 1) + g * Math.sin(t * 6.7 + 1), m(c[3], c[4], 2)); camera.lookAt(m(c[5], c[6], 0), m(c[5], c[6], 1), m(c[5], c[6], 2));
+  const dkt = c === POTONG[2] ? .27 : .1; if (camera.fov !== fov || camera.near !== dkt) { camera.fov = fov; camera.near = dkt; camera.updateProjectionMatrix(); }
+  const dek = c === POTONG[2]; key.intensity = dek ? 60 : 130; Object.assign(mats.GlossBlack, { clearcoat: dek ? .001 : 1, specularIntensity: dek ? 0 : 1 });   // tombol tidak silau
+  kepala.forEach(o => { o.visible = !dek; });
+  camera.position.set(m(c[4], c[5], 0) + g * Math.sin(t * 11.1), m(c[4], c[5], 1) + g * Math.sin(t * 14.7 + 1), m(c[4], c[5], 2)); camera.lookAt(m(c[6], c[7], 0), m(c[6], c[7], 1), m(c[6], c[7], 2));
 }
 
 await ready;
@@ -346,7 +364,7 @@ document.body.classList.add('siap');
 if (CAPTURE) {
   ctl.enabled = false; size(+Q.get('w') || 540, +Q.get('h') || 960, 1);
   window.api = { THREE, camera, setColor, grade, moving, modif, under, scene,
-    shot(t, cam) { pose(t, SPEED * t); if (cam === 'cine') { cineCam(t); split.value = 1.1; } else if (cam) { camera.position.set(...cam[0]); camera.lookAt(...cam[1]); } frame(); return renderer.info.render.triangles; },
+    shot(t, cam) { kmh.value = vVideo(t); pose(t, sVideo(t)); if (cam === 'cine') { cineCam(t); split.value = 1.1; } else if (cam) { camera.position.set(...cam[0]); camera.lookAt(...cam[1]); } frame(); return renderer.info.render.triangles; },
     // 5. motion blur: gabungkan n gambar di tiap frame (shutter 180 derajat)
     blur(f, fps, n, cam) { const w = canvas.width, h = canvas.height; const acc = new Float32Array(w * h * 3); const gl = renderer.getContext(), px = new Uint8Array(w * h * 4); const lin = window.LUT || (window.LUT = Float32Array.from({ length: 256 }, (_, i) => Math.pow(i / 255, 2.2)));
       for (let k = 0; k < n; k++) { this.shot((f + (k + .5) / n * .5) / fps, cam); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); for (let i = 0, j = 0; i < px.length; i += 4, j += 3) { acc[j] += lin[px[i]]; acc[j + 1] += lin[px[i + 1]]; acc[j + 2] += lin[px[i + 2]]; } }
@@ -359,12 +377,13 @@ if (CAPTURE) {
   go.onclick = () => { run = !run; lab(); };
   document.getElementById('kolong').onchange = e => { under.value = e.target.checked ? 1 : 0; ug.visible = e.target.checked; };
   document.getElementById('modif').onchange = e => { modif.value = e.target.checked ? 1 : 0; };
+  document.getElementById('orang').onchange = e => { orang.visible = e.target.checked; };
   document.getElementById('film').onchange = e => { grade.uniforms.on.value = e.target.checked ? 1 : 0; };
   document.querySelectorAll('[name=warna]').forEach(r => r.onchange = () => setColor(r.value));
   document.getElementById('proses').onclick = () => { wipe = 0; };
   document.getElementById('reset').onclick = () => { camera.position.copy(C0); ctl.target.copy(T0); };
   renderer.setAnimationLoop(now => {
-    const dt = Math.min((now - last) / 1000, .1); last = now; t += dt; v += ((run ? SPEED : 0) - v) * (1 - Math.exp(-dt * 1.6)); if (!run && v < .02) v = 0; s += v * dt; moving.value = v / SPEED;
+    const dt = Math.min((now - last) / 1000, .1); last = now; t += dt; v += ((run ? SPEED : 0) - v) * (1 - Math.exp(-dt * 1.6)); if (!run && v < .02) v = 0; s += v * dt; moving.value = v / SPEED; kmh.value = v * 3.6;
     // turunkan resolusi sendiri kalau perangkatnya berat
     slow = dt > .034 ? slow + 1 : Math.max(0, slow - 1); if (slow > 40 && pr > .7) { pr = Math.max(.7, pr * .8); slow = 0; fit(); }
     pose(t, s); ctl.update(); if (wipe >= 0) { wipe += dt / 1.8; split.value = wipe * 1.14 - .04; if (wipe >= 1) { wipe = -1; split.value = 1.1; } } frame();
