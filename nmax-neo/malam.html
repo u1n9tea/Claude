@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>NMAX Neo malam hari</title>
+<meta name="claude:search" content="Adegan 3D interaktif motor skuter NMAX Neo melaju di jalan kota basah pada malam hari, format vertikal 9:16. Pengunjung memutar kamera, mengganti warna motor, menjalankan atau menghentikan motor, dan menyalakan lampu kolong. Tampilannya sinematik: pantulan jalan, lampu berpendar, kabut, color grading. Dibuat dengan three.js.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:dark;background:#0b1114;color:#e9edec;font:16px/1.5 Saira,system-ui,sans-serif;min-height:100svh;display:flex;gap:40px;justify-content:center;align-items:center;padding:16px}
+#stage{position:relative;height:min(calc(100svh - 32px),1280px);aspect-ratio:9/16;flex:none;background:#04070a;overflow:hidden}
+canvas{display:block;width:100%!important;height:100%!important;touch-action:none;cursor:grab;opacity:0;transition:opacity .6s}
+.siap canvas{opacity:1}.siap #muat{display:none}
+#muat{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:24px;text-align:center}
+aside{width:270px}h1{font-weight:600;font-size:40px;line-height:1.05;margin:0 0 8px}
+p{margin:0 0 24px;color:#aab6b6}
+fieldset{border:0;padding:0;margin:0 0 20px;display:grid;grid-template-columns:1fr 1fr}legend{padding:0;margin-bottom:4px;font-weight:500}
+label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+input{width:20px;height:20px;accent-color:#d5222b;margin:0;flex:none}
+button{font:inherit;font-weight:500;min-height:46px;padding:0 18px;border:0;border-radius:4px;background:#c81d26;color:#fff;cursor:pointer}
+#reset,#proses{background:#1d292e}.b{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+:focus-visible{outline:3px solid #7fd4f2;outline-offset:2px}
+@media(max-width:760px){body{flex-direction:column;gap:20px;padding:0 0 32px}#stage{width:100%;height:auto;max-height:none}aside{width:100%;padding:0 20px}h1{font-size:34px}}
+@media(prefers-reduced-motion:reduce){canvas{transition:none}}
+</style></head><body>
+<div id="stage"><canvas id="c" aria-label="Motor NMAX Neo 3D di jalan malam"></canvas><p id="muat">Memuat motor</p></div>
+<aside><h1>NMAX Neo</h1><p>Geser gambar untuk memutar kamera, cubit atau scroll untuk mendekat.</p>
+<div class="b"><button id="go">Berhenti</button><button id="proses">Lihat dari mentah</button><button id="reset">Kamera awal</button></div>
+<fieldset><legend>Warna bodi</legend>
+<label><input type="radio" name="warna" id="w0" value="abu">Abu-abu</label><label><input type="radio" name="warna" id="w1" value="merah">Merah</label><label><input type="radio" name="warna" id="w2" value="biru">Biru doff</label>
+<label><input type="radio" name="warna" id="w3" value="hitam">Hitam</label><label><input type="radio" name="warna" id="w4" value="putih" checked>Putih</label></fieldset>
+<label><input type="checkbox" id="modif" checked>Gaya modif (knalpot, grafis biru)</label><label><input type="checkbox" id="kolong" checked>Lampu kolong</label><label><input type="checkbox" id="film" checked>Color grading film</label></aside>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module" src="./malam.js"></script>
+<script>addEventListener('error',()=>{const m=document.getElementById('muat');if(!document.body.classList.contains('siap'))m.textContent='Adegan 3D gagal dimuat. Coba muat ulang, atau buka di browser yang mendukung WebGL 2.'},true);addEventListener('unhandledrejection',()=>{document.getElementById('muat').textContent='Adegan 3D gagal dimuat. Coba muat ulang halaman ini.'})</script>
+</body></html>
