@@ -21,7 +21,7 @@ const NOISE = `
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.1;a*=.5;}return s;}`;
-const FOGC = new THREE.Color(0.012, 0.022, 0.032), FOGD = 0.017;
+const FOGC = new THREE.Color(0.010, 0.030, 0.040), FOGD = 0.0125;
 
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: CAPTURE });
@@ -35,6 +35,13 @@ scene.fog = new THREE.FogExp2(FOGC, FOGD);
 const camera = new THREE.PerspectiveCamera(30, 9 / 16, .1, 400);
 const world = new THREE.Group(); scene.add(world);
 const time = { value: 0 }, dist = { value: 0 }, moving = { value: 1 }, modif = { value: 1 };
+
+/* langit biru kehijauan dengan bintang */
+const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { fogC: { value: FOGC } },
+  vertexShader: `varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader: NOISE + `varying vec3 d;uniform vec3 fogC;void main(){vec3 n=normalize(d);float h=max(n.y,0.);vec3 c=mix(fogC*2.6,vec3(.004,.022,.036),smoothstep(0.,.55,h));c+=vec3(.008,.020,.024)*fbm(vec2(atan(n.x,n.z)*3.,h*9.));
+    vec2 g=vec2(atan(n.x,n.z)*70.,n.y*90.),i=floor(g);float s=step(.965,h21(i))*smoothstep(.16,.02,length(fract(g)-.5-.5*(vec2(h21(i+3.),h21(i+7.))-.5)));c+=s*.55*smoothstep(.05,.3,h);gl_FragColor=vec4(c,1.);}` }));
+sky.frustumCulled = false; scene.add(sky);
 
 /* ---------- environment map kota malam ---------- */
 {
@@ -62,8 +69,9 @@ function instanced(geo, mat, list, parent = world) {
   for (const s of [-1, 1]) for (const row of [0, 1]) {
     let z = 0;
     while (z < L - 5) {
-      const w = Math.min(rr(7, 15), L - z), d = rr(8, 13), h = row ? rr(20, 46) : rr(8, 24);
-      b.push({ x: s * (9.2 + d / 2 + row * 15), y: h / 2, z: z + w / 2, sx: d, sy: h, sz: w - rr(.2, 1.4) }); seeds.push(rnd()); z += w;
+      const w = Math.min(rr(8, 15), L - z), d = rr(9, 13), h = row ? rr(34, 70) : rr(9, 30);
+      if (rnd() < .22) { z += w; continue; }
+      b.push({ x: s * (14 + d / 2 + row * 17), y: h / 2, z: z + w / 2, sx: d, sy: h, sz: w - rr(.2, 1.4) }); seeds.push(rnd()); z += w;
     }
   }
   const geo = new THREE.BoxGeometry(1, 1, 1);
@@ -92,21 +100,26 @@ function instanced(geo, mat, list, parent = world) {
   });
   instanced(geo, mat, b);
   const st = new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: .8 });
-  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(4.6, .16, L * 3), st); m.position.set(s * 6.9, .08, 0); scene.add(m); }
+  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(9.5, .16, L * 3), st); m.position.set(s * 9.35, .08, 0); scene.add(m); }
   const curb = []; for (const s of [-1, 1]) for (let z = 0; z < L; z += 2) curb.push({ x: s * 4.65, y: .09, z: z + 1, sx: .28, sy: .2, sz: 1.94, k: (z / 2) % 2 });
   const cm = instanced(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: .7 }), curb);
   const a = new THREE.Color(0x15171a), w = new THREE.Color(0x9a9a94); for (let i = 0; i < cm.count; i++) cm.setColorAt(i, curb[i % curb.length].k ? w : a);
 }
 {
-  const t = [], f = [];
+  const t = [], f = [], clump = [], hedge = [];
+  for (const s of [-1, 1]) for (let z = 0; z < L; z += .8) hedge.push({ x: s * rr(9.3, 9.7), y: .5, z, sx: rr(.5, .7), sy: rr(.42, .62), sz: rr(.55, .75), ry: rr(0, 6) });
   for (const s of [-1, 1]) for (let z = 5; z < L; z += LAMP / 2) {
     if (Math.abs((z % LAMP) - 0) < 2) continue;
     const x = s * rr(7.2, 7.9), h = rr(2.6, 3.6), zz = z + rr(-1, 1); t.push({ x, y: h / 2, z: zz, sx: .11, sy: h, sz: .11 });
-    for (let i = 0; i < 520; i++) { const c = i % 5, a = c * 1.257, q = Math.cbrt(rnd()), th = rr(0, 6.283), ph = Math.acos(rr(-1, 1)), R = q * 1.05, l = rr(.05, .105); f.push({ x: x + Math.cos(a) * .7 + R * Math.sin(ph) * Math.cos(th), y: h + .55 + .25 * Math.sin(a * 2) + R * .8 * Math.cos(ph), z: zz + Math.sin(a) * .7 + R * Math.sin(ph) * Math.sin(th), sx: l, sy: l * .3, sz: l * 1.5, rx: rr(-1, 1), ry: rr(0, 6), rz: rr(-1, 1) }); }
+    for (let i = 0; i < 9; i++) { const a = i * 2.4, q = i ? .85 : 0, k = rr(.62, .95); clump.push({ x: x + Math.cos(a) * q, y: h + .6 + rr(-.3, .6), z: zz + Math.sin(a) * q, sx: k, sy: k * .72, sz: k, ry: rr(0, 6), rx: rr(-.3, .3) }); }
+    for (let i = 0; i < 170; i++) { const th = rr(0, 6.283), ph = Math.acos(rr(-1, 1)), R = rr(1.25, 1.6), l = rr(.05, .1); f.push({ x: x + R * Math.sin(ph) * Math.cos(th), y: h + .7 + R * .66 * Math.cos(ph), z: zz + R * Math.sin(ph) * Math.sin(th), sx: l, sy: l * .3, sz: l * 1.5, rx: rr(-1, 1), ry: rr(0, 6), rz: rr(-1, 1) }); }
   }
   instanced(new THREE.CylinderGeometry(.7, 1, 1, 8), new THREE.MeshStandardMaterial({ color: 0x1d1712, roughness: 1 }), t);
   const g = new THREE.OctahedronGeometry(1);
-  instanced(g, new THREE.MeshStandardMaterial({ color: 0x2c4526, roughness: .7, flatShading: true }), f);
+  instanced(g, new THREE.MeshStandardMaterial({ color: 0x3f7a2e, roughness: .7, flatShading: true }), f);
+  const ig = new THREE.IcosahedronGeometry(1, 2), ip = ig.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < ip.count; i++) { v.fromBufferAttribute(ip, i); v.multiplyScalar(1 + .16 * Math.sin(v.x * 9 + v.y * 5) * Math.sin(v.y * 11 + 1.3)); ip.setXYZ(i, v.x, v.y, v.z); }
+  const gm = new THREE.MeshStandardMaterial({ color: 0x2f6a24, roughness: .85, flatShading: true }); instanced(ig, gm, clump); instanced(ig, gm, hedge);
 }
 const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .66, .34).multiplyScalar(9), fog: false });
 {
@@ -246,22 +259,43 @@ const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, sample
 const comp = new EffectComposer(renderer, rt); comp.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .26, .5, 1.1); comp.addPass(bloom);
 const grade = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, t: { value: 0 }, on: { value: 1 }, exp: { value: 1.25 }, res: { value: new THREE.Vector2() } },
+  uniforms: { tDiffuse: { value: null }, t: { value: 0 }, on: { value: 1 }, ev: { value: 1.25 }, res: { value: new THREE.Vector2() }, tClay: { value: null }, split: { value: 1.1 } },
   vertexShader: `varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-  fragmentShader: `varying vec2 u;uniform sampler2D tDiffuse;uniform float t,on,exp;uniform vec2 res;
+  fragmentShader: `varying vec2 u;uniform sampler2D tDiffuse;uniform sampler2D tClay;uniform float t,on,ev,split;uniform vec2 res;
     vec3 aces(vec3 v){v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*v;vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.432951)+.238081;v=a/b;return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*v,0.,1.);}
     float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+t*37.)*43758.5453);}
-    void main(){vec3 c=aces(texture2D(tDiffuse,u).rgb*exp/.6);c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));
+    void main(){vec3 c=aces(texture2D(tDiffuse,u).rgb*ev/.6);c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));
       if(on>.5){float l=dot(c,vec3(.2126,.7152,.0722));vec3 g=c+mix(vec3(-.012,.008,.016),vec3(.020,.006,-.018),smoothstep(.08,.7,l));g=mix(g,g*g*(3.-2.*g),.28);
         vec2 q=(u-.5)*vec2(.82,1.);g*=1.-.42*smoothstep(.28,.72,length(q));g+=(h(floor(u*res))-.5)*.030*(1.-.5*l);c=g;}
+      if(split<1.02){vec3 k=pow(texture2D(tClay,u).rgb,vec3(1./2.2));c=mix(k,c,step(u.x,split));float e=abs(u.x-split);c+=vec3(.9,1.,1.)*(smoothstep(.014,.002,e)+.35*exp(-e*28.))*step(-.01,split);}
       gl_FragColor=vec4(c,1.);}`
 }); comp.addPass(grade);
+
+/* ---------- versi mentah abu-abu untuk transisi garis cahaya ---------- */
+const clay = new THREE.ShaderMaterial({ side: THREE.DoubleSide,
+  vertexShader: `varying vec3 vN;varying float vD;void main(){vec4 p=vec4(position,1.);vec3 n=normal;
+    #ifdef USE_INSTANCING
+    p=instanceMatrix*p;n=mat3(instanceMatrix)*(n/vec3(dot(instanceMatrix[0],instanceMatrix[0]),dot(instanceMatrix[1],instanceMatrix[1]),dot(instanceMatrix[2],instanceMatrix[2])));
+    #endif
+    vN=mat3(modelMatrix)*n;vec4 m=viewMatrix*modelMatrix*p;vD=-m.z;gl_Position=projectionMatrix*m;}`,
+  fragmentShader: `varying vec3 vN;varying float vD;void main(){vec3 n=normalize(vN);float l=.13+.20*max(dot(n,normalize(vec3(.5,.8,-.45))),0.)+.07*n.y;gl_FragColor=vec4(mix(vec3(l,l*1.02,l*1.08),vec3(.10,.105,.12),1.-exp(-vD*.016)),1.);}` });
+const rtClay = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); grade.uniforms.tClay.value = rtClay.texture;
+const glow = []; const split = grade.uniforms.split;
+function frame() {
+  if (split.value < 1.02) {
+    if (!glow.length) scene.traverse(o => { if (o === sky || o.isPoints || (o.material && o.material.blending === THREE.AdditiveBlending)) glow.push(o); });
+    const bg = scene.background, refl = road.onBeforeRender; scene.background = new THREE.Color(.10, .105, .12); road.onBeforeRender = () => {}; scene.overrideMaterial = clay; glow.forEach(o => o.visible = false);
+    renderer.setRenderTarget(rtClay); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(null);
+    scene.background = bg; road.onBeforeRender = refl; scene.overrideMaterial = null; glow.forEach(o => o.visible = true);
+  }
+  comp.render();
+}
 
 /* ---------- kamera, ukuran, putaran waktu ---------- */
 const ctl = new OrbitControls(camera, canvas); ctl.enableDamping = true; ctl.enablePan = false; ctl.minDistance = 2.2; ctl.maxDistance = 7.5; ctl.maxPolarAngle = 1.53; ctl.minPolarAngle = .5;
 const T0 = new THREE.Vector3(0, .84, .02), C0 = new THREE.Vector3(2.05, .78, -4.9); camera.position.copy(C0); ctl.target.copy(T0); camera.lookAt(T0);
 let W = 0, H = 0;
-function size(w, h, pr) { W = w; H = h; renderer.setPixelRatio(pr); renderer.setSize(w, h, false); comp.setPixelRatio(pr); comp.setSize(w, h); grade.uniforms.res.value.set(w * pr, h * pr); camera.aspect = w / h; camera.updateProjectionMatrix(); spray.material.uniforms.px.value = h * pr / (2 * Math.tan(camera.fov * Math.PI / 360)); }
+function size(w, h, pr) { W = w; H = h; renderer.setPixelRatio(pr); renderer.setSize(w, h, false); comp.setPixelRatio(pr); comp.setSize(w, h); rtClay.setSize(w * pr, h * pr); grade.uniforms.res.value.set(w * pr, h * pr); camera.aspect = w / h; camera.updateProjectionMatrix(); spray.material.uniforms.px.value = h * pr / (2 * Math.tan(camera.fov * Math.PI / 360)); }
 function pose(t, s) {
   time.value = t; dist.value = s; grade.uniforms.t.value = t % 10; world.position.z = s % L;
   for (const w of wheels) w.rotation.x = -s / .272;
@@ -276,14 +310,14 @@ document.body.classList.add('siap');
 if (CAPTURE) {
   ctl.enabled = false; size(+Q.get('w') || 540, +Q.get('h') || 960, 1);
   window.api = { THREE, camera, setColor, grade, moving, modif, under, scene,
-    shot(t, cam) { pose(t, SPEED * t); if (cam === 'cine') cineCam(t); else if (cam) { camera.position.set(...cam[0]); camera.lookAt(...cam[1]); } comp.render(); return renderer.info.render.triangles; },
+    shot(t, cam) { pose(t, SPEED * t); if (cam === 'cine') { cineCam(Math.max(t - 1, 0)); const q = THREE.MathUtils.clamp((t - .35) / 1.5, 0, 1); split.value = q >= 1 ? 1.1 : q * q * (3 - 2 * q) * 1.14 - .05; } else if (cam) { camera.position.set(...cam[0]); camera.lookAt(...cam[1]); } frame(); return renderer.info.render.triangles; },
     // 5. motion blur: gabungkan n gambar di tiap frame (shutter 180 derajat)
     blur(f, fps, n, cam) { const w = canvas.width, h = canvas.height; const acc = new Float32Array(w * h * 3); const gl = renderer.getContext(), px = new Uint8Array(w * h * 4); const lin = window.LUT || (window.LUT = Float32Array.from({ length: 256 }, (_, i) => Math.pow(i / 255, 2.2)));
       for (let k = 0; k < n; k++) { this.shot((f + (k + .5) / n * .5) / fps, cam); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); for (let i = 0, j = 0; i < px.length; i += 4, j += 3) { acc[j] += lin[px[i]]; acc[j + 1] += lin[px[i + 1]]; acc[j + 2] += lin[px[i + 2]]; } }
       const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), d = x.createImageData(w, h); for (let y = 0; y < h; y++) for (let q = 0; q < w; q++) { const j = ((h - 1 - y) * w + q) * 3, i = (y * w + q) * 4; for (let e = 0; e < 3; e++) d.data[i + e] = Math.pow(acc[j + e] / n, 1 / 2.2) * 255 + .5; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); return c.toDataURL('image/jpeg', .95); } };
 } else {
   const stage = document.getElementById('stage');
-  let pr = Math.min(devicePixelRatio, 1.75), run = !matchMedia('(prefers-reduced-motion: reduce)').matches, v = run ? SPEED : 0, s = 0, t = 0, last = performance.now(), slow = 0;
+  let pr = Math.min(devicePixelRatio, 1.75), run = !matchMedia('(prefers-reduced-motion: reduce)').matches, v = run ? SPEED : 0, s = 0, t = 0, last = performance.now(), slow = 0, wipe = -1;
   const fit = () => size(stage.clientWidth, stage.clientHeight, pr); new ResizeObserver(fit).observe(stage); fit();
   const go = document.getElementById('go'), lab = () => { go.textContent = run ? 'Berhenti' : 'Jalan 40 km/jam'; }; lab();
   go.onclick = () => { run = !run; lab(); };
@@ -291,11 +325,12 @@ if (CAPTURE) {
   document.getElementById('modif').onchange = e => { modif.value = e.target.checked ? 1 : 0; };
   document.getElementById('film').onchange = e => { grade.uniforms.on.value = e.target.checked ? 1 : 0; };
   document.querySelectorAll('[name=warna]').forEach(r => r.onchange = () => setColor(r.value));
+  document.getElementById('proses').onclick = () => { wipe = 0; };
   document.getElementById('reset').onclick = () => { camera.position.copy(C0); ctl.target.copy(T0); };
   renderer.setAnimationLoop(now => {
     const dt = Math.min((now - last) / 1000, .1); last = now; t += dt; v += ((run ? SPEED : 0) - v) * (1 - Math.exp(-dt * 1.6)); if (!run && v < .02) v = 0; s += v * dt; moving.value = v / SPEED;
     // turunkan resolusi sendiri kalau perangkatnya berat
     slow = dt > .034 ? slow + 1 : Math.max(0, slow - 1); if (slow > 40 && pr > .7) { pr = Math.max(.7, pr * .8); slow = 0; fit(); }
-    pose(t, s); ctl.update(); comp.render();
+    pose(t, s); ctl.update(); if (wipe >= 0) { wipe += dt / 1.8; split.value = wipe * 1.14 - .04; if (wipe >= 1) { wipe = -1; split.value = 1.1; } } frame();
   });
 }

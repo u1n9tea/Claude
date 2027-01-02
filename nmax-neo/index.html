@@ -16,14 +16,14 @@ fieldset{border:0;padding:0;margin:0 0 20px;display:grid;grid-template-columns:1
 label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
 input{width:20px;height:20px;accent-color:#d5222b;margin:0;flex:none}
 button{font:inherit;font-weight:500;min-height:46px;padding:0 18px;border:0;border-radius:4px;background:#c81d26;color:#fff;cursor:pointer}
-#reset{background:#1d292e}.b{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+#reset,#proses{background:#1d292e}.b{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 :focus-visible{outline:3px solid #7fd4f2;outline-offset:2px}
 @media(max-width:760px){body{flex-direction:column;gap:20px;padding:0 0 32px}#stage{width:100%;height:auto;max-height:none}aside{width:100%;padding:0 20px}h1{font-size:34px}}
 @media(prefers-reduced-motion:reduce){canvas{transition:none}}
 </style></head><body>
 <div id="stage"><canvas id="c" aria-label="Motor NMAX Neo 3D di jalan malam"></canvas><p id="muat">Memuat motor</p></div>
 <aside><h1>NMAX Neo</h1><p>Geser gambar untuk memutar kamera, cubit atau scroll untuk mendekat.</p>
-<div class="b"><button id="go">Berhenti</button><button id="reset">Kamera awal</button></div>
+<div class="b"><button id="go">Berhenti</button><button id="proses">Lihat dari mentah</button><button id="reset">Kamera awal</button></div>
 <fieldset><legend>Warna bodi</legend>
 <label><input type="radio" name="warna" id="w0" value="abu" checked>Abu-abu</label><label><input type="radio" name="warna" id="w1" value="merah">Merah</label><label><input type="radio" name="warna" id="w2" value="biru">Biru doff</label>
 <label><input type="radio" name="warna" id="w3" value="hitam">Hitam</label><label><input type="radio" name="warna" id="w4" value="putih">Putih</label></fieldset>
