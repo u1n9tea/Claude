@@ -14,9 +14,10 @@ button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:1px sol
 button[aria-pressed=true]{background:#15181a;color:#fff}
 .w{width:44px;padding:0;border-radius:50%;border:3px solid #fff}.w[aria-pressed=true]{outline:3px solid #15181a}
 :focus-visible{outline:3px solid #0a63c9;outline-offset:2px}
+@media(max-width:480px){#alat{padding:8px 6px 14px;gap:8px}.g{gap:5px}button{padding:0 11px}.w{padding:0}}
 </style></head><body>
 <div id="stage"><canvas id="c" aria-label="Model 3D Yamaha NMAX Neo"></canvas><p id="muat">Memuat motor</p><h1>NMAX Neo</h1>
-<div id="alat"><div class="g" id="sudut"></div><div class="g" id="warna"></div></div></div>
+<div id="alat"><div class="g" id="sudut"></div><div class="g" id="warna"><button id="lampu" aria-pressed="false">Lampu mati</button></div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 <script type="module" src="./main.js"></script>
 <script>addEventListener('unhandledrejection',()=>{document.getElementById('muat').textContent='Motor gagal dimuat. Coba muat ulang halaman.'});addEventListener('error',()=>{document.getElementById('muat').textContent='Motor gagal dimuat. Coba muat ulang halaman.'},true)</script>

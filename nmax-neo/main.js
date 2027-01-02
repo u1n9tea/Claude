@@ -6,7 +6,7 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 // warna: [nama, hex, metalness, roughness]
 const WARNA = { putih: ['Putih', 0xe4e6e5, 0, .3], abu: ['Abu keramik', 0x6f777b, .25, .42], merah: ['Merah', 0x8e0a10, .3, .3], biru: ['Biru doff', 0x22384f, .4, .5], hitam: ['Hitam', 0x0b0c0e, .2, .35] };
 // posisi kamera: arah dari motor, titik bidik, jarak dasar (glTF: depan = -z, kanan motor = +x)
-const SUDUT = { 'Depan': [-.62, .30, -1, 0, .55, 0, 4.3], 'Samping': [-1, .12, 0, 0, .56, .02, 4.7], 'Belakang': [0, .24, 1, 0, .56, 0, 4.0], 'Belakang kiri': [-.6, .36, 1, 0, .52, .05, 4.3], 'Muka': [-.28, .2, -1, 0, .76, -.35, 2.4] };
+const SUDUT = { 'Depan': [-.62, .30, -1, 0, .55, 0, 4.3], 'Samping': [-1, .12, 0, 0, .56, .02, 4.7], 'Belakang': [0, .24, 1, 0, .56, 0, 4.0], 'Belakang kiri': [-.6, .36, 1, 0, .52, .05, 4.3], 'Muka': [0, .16, -1, 0, .80, -.35, 2.5], 'Buntut': [-.12, .16, 1, 0, .74, .45, 1.9] };
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 const canvas = document.getElementById('c'), stage = document.getElementById('stage');
@@ -29,7 +29,7 @@ const ctl = new OrbitControls(camera, canvas); ctl.enableDamping = true; ctl.ena
   const p = new THREE.PMREMGenerator(renderer); scene.environment = p.fromScene(e, 0).texture; scene.environmentIntensity = .9;
 }
 const sun = new THREE.DirectionalLight(0xfff2e0, 3.1); sun.position.set(-3.1, 4.75, -2.1); sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -1.6, right: 1.6, top: 1.6, bottom: -1.6, near: 1, far: 12 }); sun.shadow.bias = -.0003; sun.shadow.normalBias = .004; sun.shadow.radius = 2; scene.add(sun);
+sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -1.6, right: 1.6, top: 1.6, bottom: -1.6, near: 1, far: 12 }); sun.shadow.bias = -.0003; sun.shadow.normalBias = .009; sun.shadow.radius = 2; scene.add(sun);
 
 function bump(size, fn, rep) { const c = document.createElement('canvas'); c.width = c.height = size; fn(c.getContext('2d'), size); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); t.anisotropy = 8; return t; }
 const grain = (lo, hi) => (x, n) => { const d = x.createImageData(n, n); for (let i = 0; i < d.data.length; i += 4) { const v = lo + rnd() * (hi - lo); d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); };
@@ -55,12 +55,13 @@ const M = {
   Paint: cat, Panel: P({ color: 0x3a3d40, metalness: .35, roughness: .42, clearcoat: .3, clearcoatRoughness: .3 }),
   Seat: P({ color: 0x202022, roughness: .66, bumpMap: kulit, bumpScale: .35 }), BlackPlastic: P({ color: 0x1e2022, roughness: .58, bumpMap: plastik, bumpScale: .25 }),
   SatinBlack: P({ color: 0x232528, roughness: .42, clearcoat: .15, clearcoatRoughness: .4 }), GlossBlack: P({ color: 0x050506, roughness: .16, clearcoat: 1, clearcoatRoughness: .03 }),
-  Lens: P({ color: 0x0b0c0e, roughness: .12, clearcoat: 1, clearcoatRoughness: .02 }), Headlamp: P({ color: 0x33363a, metalness: .8, roughness: .22, clearcoat: 1 }),
+  Lens: P({ color: 0x0b0c0e, roughness: .12, clearcoat: 1, clearcoatRoughness: .02 }), Headlamp: P({ color: 0x7b8086, metalness: .85, roughness: .24, clearcoat: 1 }),
   Reflector2: P({ color: 0xd5dade, metalness: .9, roughness: .18, emissive: 0xdfeaff, emissiveIntensity: .25 }), DRL: P({ color: 0xe8edf0, roughness: .2, clearcoat: 1, emissive: 0xe6f0ff, emissiveIntensity: .55 }),
-  TailLight: P({ color: 0x8a0606, roughness: .12, clearcoat: 1, emissive: 0xff1405, emissiveIntensity: .35 }), Reflector: P({ color: 0x8f0508, roughness: .2, clearcoat: 1 }), Amber: P({ color: 0xe06a08, roughness: .14, clearcoat: 1, emissive: 0x3a1400 }),
+  TailLight: P({ color: 0x8a0606, roughness: .12, clearcoat: 1, emissive: 0xff0000, emissiveIntensity: .35 }), Reflector: P({ color: 0x8f0508, roughness: .2, clearcoat: 1 }), Amber: P({ color: 0xe06a08, roughness: .14, clearcoat: 1, emissive: 0x3a1400 }),
   Tire: P({ color: 0x1c1c1d, roughness: .86, bumpMap: tapak, bumpScale: 5 }), Wheel: P({ color: 0x0d0e0f, metalness: .4, roughness: .32, clearcoat: .6, clearcoatRoughness: .1 }),
   Metal: P({ color: 0xa9adb2, metalness: 1, roughness: .28 }), DarkMetal: P({ color: 0x3a3c40, metalness: .9, roughness: .45 }), Exhaust: P({ color: 0x141416, metalness: .5, roughness: .45 }), Gold: P({ color: 0xa8683a, metalness: .85, roughness: .36 }),
-  Visor: P({ color: 0x0a0c0e, roughness: .05, clearcoat: 1, transparent: true, opacity: .62, side: THREE.DoubleSide, depthWrite: false }), Dash: P({ color: 0x0b1216, roughness: .08, clearcoat: 1 }),
+  Visor: P({ color: 0x0a0c0e, roughness: .05, clearcoat: 1, transparent: true, opacity: .74, side: THREE.DoubleSide, depthWrite: false }), Dash: P({ color: 0x0b1216, roughness: .08, clearcoat: 1 }),
+  Glass: P({ color: 0xcfd8de, roughness: .03, clearcoat: 1, transparent: true, opacity: .16, depthWrite: false }), Smoke: P({ color: 0x0a0a0b, roughness: .05, clearcoat: 1, transparent: true, opacity: .38, depthWrite: false }),
   Emblem: P({ color: 0xdfe3e8, metalness: 1, roughness: .18 }), EmblemDark: P({ color: 0x0c0c0d, roughness: .4 }), Mirror: P({ color: 0xffffff, metalness: 1, roughness: .02 })
 };
 function uvkan(geo, f) { geo = geo.index ? geo.toNonIndexed() : geo; const p = geo.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i += 3) f(p, i, uv); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return mergeVertices(geo, 1e-5); }
@@ -70,7 +71,7 @@ const siap = new GLTFLoader().loadAsync('./motor-neo.glb', e => { muat.textConte
   .then(g => {
     const list = []; g.scene.traverse(o => { if (o.isMesh) list.push(o); });
     for (const o of list) {
-      const n = o.material.name.split('.')[0]; if (!M[n]) console.warn('material?', n); o.material = M[n] || M.BlackPlastic; o.castShadow = n !== 'Visor'; o.receiveShadow = true; if (n === 'Visor') o.renderOrder = 3;
+      const n = o.material.name.split('.')[0]; if (!M[n]) console.warn('material?', n); o.material = M[n] || M.BlackPlastic; const bening = ['Visor', 'Glass', 'Smoke'].includes(n); o.castShadow = !bening; o.receiveShadow = true; if (bening) o.renderOrder = 3;
       if (n === 'Tire') { const c = new THREE.Box3().setFromBufferAttribute(o.geometry.attributes.position), R = c.max.y, W = c.max.x;
         o.geometry = uvkan(o.geometry, (p, i, uv) => { let a0; for (let k = 0; k < 3; k++) { const x = p.getX(i + k), y = p.getY(i + k), z = p.getZ(i + k); let a = Math.atan2(y, z); if (!k) a0 = a; if (a - a0 > 3) a -= Math.PI * 2; if (a - a0 < -3) a += Math.PI * 2; uv[(i + k) * 2] = .5 + Math.atan2(x, Math.hypot(y, z) - R + W) / Math.PI * .62; uv[(i + k) * 2 + 1] = a / (Math.PI * 2) * 9; } }); }
       if (n === 'Seat' || n === 'BlackPlastic') o.geometry = uvkan(o.geometry, (p, i, uv) => { for (let k = 0; k < 3; k++) { uv[(i + k) * 2] = p.getZ(i + k) * 1.5; uv[(i + k) * 2 + 1] = (p.getX(i + k) + p.getY(i + k)) * 1.5; } });
@@ -84,11 +85,15 @@ function lihat(n, langsung) { const [x, y, z, a, b, c, r] = SUDUT[n], k = Math.m
   for (const q of document.querySelectorAll('#sudut button')) q.setAttribute('aria-pressed', q.textContent === n);
   ctl.maxDistance = Math.max(9, r * k + 1); scene.fog.near = 7 * k; scene.fog.far = 17 * k;
   if (langsung || matchMedia('(prefers-reduced-motion:reduce)').matches) { camera.position.copy(p); ctl.target.copy(t); tuju = null; ctl.update(); } else tuju = { p, t }; }
-function cat_(n) { const w = WARNA[n]; cat.color.set(w[1]); cat.metalness = w[2]; cat.roughness = w[3]; for (const q of document.querySelectorAll('#warna button')) q.setAttribute('aria-pressed', q.dataset.w === n); }
+function cat_(n) { const w = WARNA[n]; cat.color.set(w[1]); cat.metalness = w[2]; cat.roughness = w[3]; for (const q of document.querySelectorAll('#warna .w')) q.setAttribute('aria-pressed', q.dataset.w === n); }
 for (const n in SUDUT) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => lihat(n); document.getElementById('sudut').append(b); }
 for (const n in WARNA) { const b = document.createElement('button'); b.className = 'w'; b.dataset.w = n; b.style.background = '#' + WARNA[n][1].toString(16).padStart(6, '0'); b.title = b.ariaLabel = WARNA[n][0]; b.onclick = () => cat_(n); document.getElementById('warna').append(b); }
+// lampu: [material, redup, menyala]
+const lampu = document.getElementById('lampu'), DAYA = [['DRL', .35, 2.6], ['Reflector2', .0, 1.5], ['TailLight', .12, 1.5]];
+function nyala(on) { for (const [n, a, b] of DAYA) M[n].emissiveIntensity = on ? b : a; lampu.setAttribute('aria-pressed', on); lampu.textContent = on ? 'Lampu nyala' : 'Lampu mati'; }
+lampu.onclick = () => nyala(lampu.getAttribute('aria-pressed') !== 'true'); nyala(false);
 ctl.addEventListener('start', () => { tuju = null; });
-function ukur() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function ukur() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); camera.aspect = w / h; if (w < h) camera.setViewOffset(w, h, 0, h * .09, w, h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); }
 addEventListener('resize', ukur); ukur(); lihat('Depan', true); cat_('putih');
 await siap; document.body.classList.add('siap'); window.lihat = lihat;
 renderer.setAnimationLoop(() => {

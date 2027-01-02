@@ -21,7 +21,7 @@ def mat(n,c,m,r,coat=0,em=None,es=0,alpha=1):
 for a in [('Paint',(.80,.81,.80),0,.28,1),('Seat',(.02,.02,.021),0,.62),('BlackPlastic',(.022,.023,.025),0,.50),('SatinBlack',(.028,.030,.033),0,.33,.15),('GlossBlack',(.006,.006,.007),0,.10,1),
  ('Panel',(.085,.088,.092),.2,.45),('Tire',(.016,.016,.017),0,.78),('Wheel',(.018,.018,.020),.4,.32,.5),('Metal',(.55,.56,.58),1,.28),('DarkMetal',(.10,.10,.11),.9,.42),('Exhaust',(.03,.03,.033),.5,.42),
  ('Gold',(.50,.25,.13),.9,.35),('Visor',(.008,.009,.011),0,.03,1,None,0,.80),('Lens',(.02,.021,.024),0,.04,1),('Reflector2',(.55,.57,.60),.9,.25),('DRL',(.62,.65,.68),0,.15,1,(.9,.96,1),.25),('Headlamp',(.13,.14,.155),.85,.10,1),
- ('TailLight',(.38,.004,.003),0,.12,1,(1,.02,.005),.22),('Amber',(.85,.25,.01),0,.15,1),('Reflector',(.45,.005,.008),0,.2,1),('Dash',(.03,.05,.06),0,.1,1),('Emblem',(.75,.77,.79),1,.16),('EmblemDark',(.02,.02,.022),.3,.3),('Mirror',(.85,.86,.88),1,.02)]:mat(*a)
+ ('TailLight',(.38,.004,.003),0,.12,1,(1,.02,.005),.22),('Amber',(.85,.25,.01),0,.15,1),('Reflector',(.45,.005,.008),0,.2,1),('Glass',(.55,.60,.65),0,.03,1,None,0,.22),('Smoke',(.03,.03,.032),0,.05,1,None,0,.45),('Dash',(.03,.05,.06),0,.1,1),('Emblem',(.75,.77,.79),1,.16),('EmblemDark',(.02,.02,.022),.3,.3),('Mirror',(.85,.86,.88),1,.02)]:mat(*a)
 BUF={}
 def add(mt,V,F,grp='body',tf=True):
     V=T(V) if tf else np.asarray(V,float)
@@ -40,11 +40,12 @@ def smin(fs,k=.0035):
     return g
 def sym(o):return list(o)+[(-x,z) for x,z in reversed(o) if abs(x)>1e-6]
 def symc(c):return [q for a in c for q in ([a] if abs(a[0])<1e-6 else [a,(-a[0],*a[1:])])]
-def panel(mt,o,f,ax='x',sides=(1,-1),r=.006,depth=.018,cr=.008,h=.011,off=0,holes=(),sgn=1):
+def panel(mt,o,f,ax='x',sides=(1,-1),r=.006,depth=.018,cr=.008,h=.011,off=0,holes=(),sgn=1,holes_poly=()):
     """panel = poligon di tampak samping/depan + permukaan f, tepi membulat dan dinding balik"""
     P=Polygon(o).buffer(0)
     if cr:P=P.buffer(-cr).buffer(cr*2).buffer(-cr)
     if P.geom_type!='Polygon':P=max(P.geoms,key=lambda g:g.area)
+    for q_ in holes_poly:P=P.difference(Polygon(q_))
     for c,rad in holes:P=P.difference(Point(c).buffer(rad,quad_segs=8))
     pts=[];edges=[];bnd=[]
     def ring(R,step,keep=False):
@@ -124,11 +125,13 @@ def box(mt,c,s,R=None,both=False,grp='body',tf=True,ch=.15):
 def rx(a):c,s=math.cos(a),math.sin(a);return [[1,0,0],[0,c,-s],[0,s,c]]
 
 # ================= PANEL CAT =================
-S1=quad([(.45,.865,.262),(.30,.945,.246),(.55,.79,.247),(.62,.70,.212),(.665,.607,.142),(.395,.82,.254),(.49,.67,.240),(.52,.60,.226),(.60,.58,.190),(.585,.49,.168)])
-S2=quad([(.45,.865,.262),(.30,.945,.250),(.55,.79,.247),(.62,.70,.212),(.455,1.02,.176),(.36,1.0,.214),(.50,.99,.160),(.55,.95,.156),(.598,.90,.158),(.60,.82,.186),(.625,.72,.196)])
-S3=quad([(.50,.70,.242),(.585,.50,.172),(.52,.575,.196)])
-S4=quad([(.668,.607,.128),(.645,.66,.160),(.605,.505,.146),(.598,.60,.200),(.628,.69,.196)])
-shield=smin([S1,S2,S3,S4],.0013)
+S1=quad([(.45,.865,.262),(.30,.945,.248),(.55,.79,.256),(.395,.82,.259),(.49,.67,.258),(.52,.60,.252),(.585,.49,.232),(.60,.70,.248),(.36,1.0,.256)])
+def lin(c):
+    c=np.array(c,float);k=np.linalg.lstsq(np.c_[np.ones(len(c)),c[:,:2]],c[:,2],rcond=None)[0];return lambda u,v:k[0]+k[1]*u+k[2]*v
+S2=lin([(.40,.90,.262),(.55,.79,.254),(.598,.90,.186),(.50,.99,.197),(.455,1.02,.204),(.36,1.0,.232)])
+S3=lin([(.56,.79,.252),(.60,.83,.198),(.60,.90,.190),(.625,.72,.178),(.61,.70,.205),(.585,.70,.240)])
+S4=quad([(.645,.66,.126),(.665,.607,.144),(.60,.50,.203),(.575,.60,.236),(.60,.70,.218)])
+shield=smin([S1,S2,S3,S4],.0016)
 O_sh=[(.455,1.02),(.42,1.021),(.365,1.006),(.335,.983),(.297,.947),(.34,.905),(.395,.82),(.445,.74),(.492,.675),(.491,.64),(.52,.575),(.58,.472),(.588,.472),(.607,.505),(.64,.56),(.665,.607),(.645,.66),(.625,.72),(.61,.79),(.598,.865),(.597,.90),(.55,.95),(.50,.99)]
 panel('Paint',O_sh,shield,r=.007,depth=.022,cr=.006,h=.006)
 belly=smin([quad([(.56,.44,.165),(.49,.425,.198),(.40,.35,.228),(.29,.27,.240),(.18,.203,.240),(0,.232,.228),(-.08,.25,.215),(.10,.21,.236)]),quad([(.49,.35,.200),(.425,.27,.212),(.38,.24,.222),(.30,.20,.226),(.355,.165,.196),(.22,.142,.190),(.10,.17,.198),(0,.20,.208),(.2,.18,.222)])])
@@ -179,44 +182,76 @@ panel('BlackPlastic',sym([(0,.955),(.12,.96),(.235,.95),(.246,.86),(.245,.78),(.
 pk=tps(symc(c),1e-5)
 panel('SatinBlack',[(.10,.925),(.205,.928),(.222,.86),(.216,.74),(.17,.70),(.105,.73)],pk,'y',sgn=-1,r=.008,depth=.008,cr=.014,off=.009)
 panel('SatinBlack',[(-.10,.925),(-.205,.928),(-.222,.86),(-.216,.74),(-.17,.70),(-.105,.73)],pk,'y',sgn=-1,r=.008,depth=.008,cr=.014,off=.009)
+for s_ in(1,-1):panel('Panel',[(s_*a,b) for a,b in[(.100,.918),(.192,.944),(.214,.938),(.208,.927),(.120,.899),(.086,.800),(.090,.735),(.078,.735),(.070,.800)]],pk,'y',sgn=-1,r=.004,depth=.01,cr=.003,off=.010,h=.008)
 rev('DarkMetal',(0,.235,.80),[(0,.0),(0,.026),(-.012,.026),(-.016,.022),(-.016,.006),(-.010,.005),(-.010,0)],axis=(0,1,-.15),n=32)
 # ================= MUKA =================
-fc=tps(symc([(0,1.0,.535),(0,.93,.600),(0,.86,.655),(0,.795,.682),(0,.745,.668),(.06,.86,.642),(.06,.795,.668),(.06,.745,.656),(.11,.90,.612),(.11,.82,.640),(.11,.76,.640),(.165,.89,.594),(.172,.82,.606),(.15,.74,.626),(.135,.71,.630),(.16,.95,.552),(.175,1.0,.500),(.17,1.05,.445),(.10,1.0,.520),(0,1.05,.49)]),1e-5)
-G_up=[(0,.872),(.030,.872),(.052,.846),(.165,.893),(.172,.915),(.166,.955),(.170,1.0),(.150,1.035),(0,1.035)]
-panel('GlossBlack',sym(G_up),fc,'y',r=.005,cr=.004,off=.004)
-O_eye=[(0,.868),(.029,.868),(.051,.841),(.166,.888),(.180,.872),(.172,.80),(.152,.735),(.138,.706),(.126,.742),(.100,.764),(.05,.748),(0,.738)]
-panel('Lens',sym(O_eye),fc,'y',r=.006,cr=.003,off=-.002)
+fc=tps(symc([(0,1.05,.49),(0,1.0,.535),(0,.93,.600),(0,.875,.646),(0,.80,.684),(0,.745,.676),(0,.69,.655),(.05,.875,.637),(.05,.79,.674),(.05,.73,.663),(.10,1.0,.522),(.10,.90,.610),(.10,.82,.644),(.10,.74,.650),(.16,.93,.574),(.16,.85,.620),(.15,.78,.637),(.13,.70,.645),(.205,.88,.613),(.185,.80,.629),(.19,1.0,.497),(.175,.95,.548),(.19,1.05,.45),(.215,1.0,.485),(.215,.93,.566)]),1e-5)
+# topeng atas doff, sudut bodi yang masuk di atas lampu
+panel('SatinBlack',sym([(0,.884),(.012,.883),(.034,.873),(.0535,.850),(.0545,.792),(.157,.857),(.170,.90),(.193,1.0),(.185,1.03),(.10,1.036),(0,1.036)]),fc,'y',r=.005,cr=.002,off=.005,h=.009)
+for s_ in(1,-1):panel('Paint',[(s_*a,b) for a,b in[(.160,.8585),(.2065,.888),(.214,.93),(.216,1.0),(.196,1.0),(.173,.90)]],fc,'y',r=.005,cr=.002,off=.002,h=.008)
+# kaca lampu hitam menyatu kiri-kanan, garis atas menukik ke hidung
+O_eye=[(0,.800),(.050,.788),(.158,.8525),(.2065,.883),(.198,.840),(.184,.798),(.164,.745),(.1445,.700),(.122,.706),(.121,.738),(.107,.745),(.075,.727),(.035,.708),(0,.694)]
+panel('Lens',sym(O_eye),fc,'y',r=.004,cr=.002,off=-.003,h=.008)
 def fpath(P,o=0):P=np.array(P,float);return np.c_[P[:,0],fc(P[:,0],P[:,1])+o,P[:,1]]
 def ftube(mt,P,r,o=0,both=True,n=30,sm=False,sq=None):
-    P=np.array(P,float);L=LineString(P);q=[L.interpolate(i/(n-1),normalized=True).coords[0] for i in range(n)] if not sm else spl(P,n);tube(mt,fpath(q,o),r,smooth=False,both=both,up=(0,1,0),sq=sq)
-ftube('GlossBlack',[(.051,.843),(.166,.890),(.182,.872),(.174,.80),(.153,.733),(.138,.702),(.125,.740),(.100,.761),(.05,.745),(0,.735)],.0030,0,n=60)
-# bilah DRL, reflektor sarang, lengkung tengah, proyektor
-for a,b,c0,d0 in[((.056,.828),(.128,.858),.0030,.004),]:ftube('DRL',[a,b],c0,d0,n=14)
-ftube('GlossBlack',[(.052,.822),(.150,.855)],.0045,.004,n=14);ftube('GlossBlack',[(.045,.800),(.112,.816),(.126,.79)],.0035,.003,n=20)
-HX=[(.1315,.836),(.168,.852),(.161,.79),(.146,.738),(.130,.772)]
-for s in(1,-1):
-    panel('Headlamp',[(s*a,b) for a,b in HX],fc,'y',r=.002,cr=.003,depth=.004,off=.0015)
-    PP=Polygon(HX).buffer(-.0045)
-    for i in range(12):
-        for j in range(6):
-            u,v=.128+j*.0092+(i%2)*.0046,.740+i*.0080
-            if PP.contains(Point(u,v)):rev('Reflector2',(s*u,float(fc(np.array([s*u]),np.array([v]))[0])+.0015,v),[(0,.0040),(.0015,.0036),(.0022,0)],axis=(s*.25,1,0),n=6)
-arch=[(.038,.775),(.044,.835),(.024,.869),(0,.875)];ftube('GlossBlack',arch,.0075,.008,n=30)
-panel('GlossBlack',sym([(0,.863),(.016,.861),(.0285,.845),(.031,.800),(.022,.765),(.010,.742),(0,.738)]),fc,'y',r=.008,cr=.002,depth=.02,off=.011,h=.006)
-chin=tps(symc([(0,.738,.664),(0,.69,.640),(0,.645,.612),(.06,.74,.650),(.06,.69,.632),(.06,.65,.606),(.125,.735,.626),(.14,.69,.616),(.11,.655,.600)]),1e-5)
-panel('GlossBlack',sym([(0,.733),(.05,.741),(.100,.757),(.124,.736),(.136,.700),(.155,.69),(.15,.655),(.10,.640),(0,.632)]),chin,'y',r=.005,cr=.004)
-panel('GlossBlack',sym([(0,.664),(.118,.706),(.124,.694),(.07,.668),(0,.645)]),tps(symc([(0,.655,.650),(0,.645,.643),(.12,.70,.632),(.07,.668,.636)])),'y',r=.005,cr=.002,depth=.016)
+    P=np.array(P,float);L=LineString(P);q=[L.interpolate(i/(n-1),normalized=True).coords[0] for i in range(n)];tube(mt,fpath(q,o),r,smooth=False,both=both,up=(0,1,0),sq=sq)
+ftube('GlossBlack',[(.052,.789),(.158,.8535),(.208,.885),(.199,.840),(.185,.797),(.165,.744),(.1455,.698),(.121,.704)],.0032,-.001,n=90)
+# reflektor bergaris halus di sisi luar
+HX=[(.190,.846),(.152,.806),(.129,.778),(.1275,.716),(.141,.709),(.160,.750),(.179,.800)]
+for s_ in(1,-1):
+    panel('Headlamp',[(s_*a,b) for a,b in HX],fc,'y',r=.002,cr=.002,depth=.006,off=-.0005)
+    PP=Polygon(HX).buffer(-.0035)
+    for z in np.arange(.711,.846,.0052):
+        g=PP.intersection(LineString([(.10,z),(.22,z+.012)]))
+        for l in (g.geoms if hasattr(g,'geoms') else [g]):
+            if l.is_empty or l.length<.004:continue
+            n_=int(l.length/.0042)
+            for k in range(n_):
+                a=l.interpolate((k+.16)/n_,normalized=True);b=l.interpolate((k+.84)/n_,normalized=True)
+                tube('Reflector2',fpath([(s_*a.x,a.y),(s_*b.x,b.y)],.0008),.00155,n=2,k=4,smooth=False,up=(0,1,0))
+# alur DRL menekuk, bingkai gelap di atas-bawahnya
+D_=[(.163,.842),(.128,.8165),(.073,.787),(.056,.783),(.055,.771),(.072,.772),(.123,.797),(.150,.823)]
+for s_ in(1,-1):panel('DRL',[(s_*a,b) for a,b in D_],fc,'y',r=.003,cr=.002,depth=.006,off=.0015,h=.006)
+ftube('GlossBlack',[(.055,.766),(.073,.767),(.124,.791),(.127,.775),(.126,.742)],.0030,.000,n=40)
+ftube('GlossBlack',[(.050,.758),(.080,.752),(.108,.762)],.0022,-.001,n=20)
+# hidung: bingkai bersudut, kotak bening berisi proyektor
+def ring2(mt,o,i_,off,r,depth=.03,h=.005):
+    P=Polygon(sym(o)).difference(Polygon(sym(i_)));e=list(P.exterior.coords)[:-1];q=[list(g.coords)[:-1] for g in P.interiors]
+    return e,q
+A_o=[(0,.881),(.011,.880),(.032,.870),(.0505,.848),(.0515,.790),(.046,.756),(.034,.744)]
+A_i=[(.0265,.752),(.0345,.768),(.0385,.818),(.036,.840),(.022,.853),(0,.856)]
+for s_ in(1,-1):
+    half=[(s_*a,b) for a,b in A_o+A_i];panel('GlossBlack',half,fc,'y',r=.0045,cr=.0015,depth=.03,off=.013,h=.006)
+panel('GlossBlack',sym([(0,.858),(.030,.856),(.042,.838),(.040,.750),(0,.745)]),fc,'y',r=.002,cr=.002,depth=.004,off=-.001)
+yn=lambda z,o=0:float(fc(np.array([0.]),np.array([z]))[0])+o
+c1=(0,yn(.826,-.006),.826);ax_=(0,1,.10)
+rev('Headlamp',c1,[(0,.030),(.004,.029),(.002,.019)],axis=ax_,n=40);rev('Reflector2',c1,[(.003,.0195),(.008,.0190),(.0085,.0165),(.006,.0160)],axis=ax_,n=40);rev('Headlamp',c1,[(.005,.0165),(.011,.0135),(.014,.008),(.0152,0)],axis=ax_,n=36)
+panel('Headlamp',sym([(0,.793),(.024,.794),(.028,.776),(.023,.762),(0,.760)]),fc,'y',r=.003,cr=.003,depth=.004,off=.003)
+panel('Glass',sym([(0,.855),(.021,.852),(.0355,.839),(.038,.818),(.034,.768),(.026,.753),(0,.750)]),fc,'y',r=.011,cr=.003,depth=.004,off=.019,h=.005)
+# proyektor bawah di ceruk dagu kaca
+c2=(0,yn(.727,-.002),.727)
+panel('GlossBlack',[(-.046,.752),(.046,.752),(.040,.727),(.022,.704),(0,.696),(-.022,.704),(-.040,.727)],fc,'y',r=.005,cr=.003,depth=.02,off=.004,h=.006)
+rev('GlossBlack',c2,[(.004,.0215),(.011,.0210),(.012,.0185),(.007,.0175)],axis=ax_,n=40);rev('Reflector2',c2,[(.006,.0178),(.010,.0172),(.0095,.0150)],axis=ax_,n=40);rev('Headlamp',c2,[(.007,.0152),(.012,.0122),(.0145,.007),(.0155,0)],axis=ax_,n=36)
+# dagu doff dengan bibir V
+chin=tps(symc([(0,.69,.650),(0,.65,.641),(0,.61,.622),(.06,.73,.655),(.06,.69,.645),(.06,.63,.625),(.12,.735,.638),(.12,.70,.632),(.155,.63,.610),(.12,.64,.617)]),1e-5)
+panel('SatinBlack',sym([(0,.691),(.036,.705),(.075,.724),(.107,.741),(.1185,.733),(.1185,.702),(.126,.692),(.146,.692),(.160,.632),(.10,.630),(0,.606)]),chin,'y',r=.004,cr=.002,off=-.001,h=.008)
+panel('SatinBlack',sym([(0,.655),(.045,.667),(.096,.684),(.120,.675),(.127,.655),(.090,.652),(.045,.639),(0,.627)]),chin,'y',r=.006,cr=.002,depth=.03,off=.013,h=.006)
+for s_ in(1,-1):
+    rev('Metal',(s_*.088,.606,.600),[(0,.0095),(.006,.0095),(.008,.006),(.008,0)],axis=(0,1,.1),n=20);rev('Metal',(s_*.088,.600,.575),[(0,.008),(.006,.008),(.008,.005),(.008,0)],axis=(0,1,.1),n=20)
 # windshield
-vs=quad(symc([(0,.895,.645),(0,1.05,.562),(0,1.20,.470),(.07,.90,.622),(.08,1.05,.535),(.08,1.19,.445),(.155,1.02,.475),(.13,1.12,.437),(.11,.96,.560)]))
-panel('Visor',sym([(0,.896),(.060,.899),(.082,.915),(.158,1.018),(.140,1.10),(.112,1.165),(.082,1.196),(0,1.206)]),vs,'y',r=.003,cr=.008,depth=.003)
-for q in((.066,.925),(.128,1.03)):rev('Metal',(q[0],float(vs(np.array([q[0]]),np.array([q[1]]))[0]),q[1]),[(0,.006),(.003,.006),(.004,.003),(.003,0)],axis=(.25,1,.55),n=16,both=True)
+_vs=quad(symc([(0,.895,.645),(0,1.05,.562),(0,1.20,.470),(.07,.90,.622),(.08,1.05,.535),(.08,1.19,.445),(.155,1.02,.475),(.13,1.12,.437),(.11,.96,.560)]))
+vs=lambda u,v:_vs(u,v)+.020*np.clip((1.10-v)/.10,0,1)
+panel('Visor',sym([(0,.894),(.060,.907),(.090,.922),(.152,1.030),(.159,1.085),(.136,1.155),(.100,1.196),(.05,1.205),(0,1.207)]),vs,'y',r=.003,cr=.008,depth=.003)
+_w=lambda P,o:np.c_[np.array(P)[:,0],vs(np.array(P)[:,0],np.array(P)[:,1])+o,np.array(P)[:,1]]
+_L=LineString([(-.159,1.085),(-.152,1.030),(-.090,.922),(-.060,.907),(0,.894),(.060,.907),(.090,.922),(.152,1.030),(.159,1.085)]);tube('BlackPlastic',_w([_L.interpolate(i/90,normalized=True).coords[0] for i in range(91)],-.006),.0052,smooth=False,k=10)
+for q in((.074,.932),(.136,1.045),(.030,.955)):rev('Metal' if q[0]>.05 else 'BlackPlastic',(q[0],float(vs(np.array([q[0]]),np.array([q[1]]))[0]),q[1]),[(-.001,.0085),(.002,.0085),(.0035,.0065),(.002,.004),(.002,0)],axis=(.2,1,.55),n=24,both=True)
 # ================= RUMAH SPIDO, STANG =================
 hood=[(.50,1.02,.13),(.46,1.075,.135),(.42,1.105,.13),(.385,1.095,.125),(.37,1.06,.12)]
 grid('BlackPlastic',np.array([[(math.sin(a)*w,y-.02*(1-math.cos(a)),.985+(z-.985)*max(math.cos(a),0)**.55) for a in np.linspace(-np.pi/2,np.pi/2,19)] for y,z,w in hood]))
 box('GlossBlack',(0,.415,1.035),(.19,.022,.085),rx(-.5));box('Dash',(0,.403,1.037),(.125,.006,.058),rx(-.5))
 panel('BlackPlastic',[(.49,-.135),(.49,.135),(.455,.165),(.42,.195),(.36,.226),(.31,.22),(.30,0),(.31,-.22),(.36,-.226),(.42,-.195),(.455,-.165)],lambda u,v:.995-.25*(.45-u)-.5*v*v,'z',r=.008,cr=.01,h=.016)
 hb=lambda u,v:1.058+.30*(u-.24)-1.3*v*v
-panel('SatinBlack',[(.35,-.075),(.35,.075),(.30,.135),(.24,.175),(.195,.17),(.185,.09),(.145,.05),(.145,-.05),(.185,-.09),(.195,-.17),(.24,-.175),(.30,-.135)],hb,'z',r=.014,depth=.034,cr=.022,h=.01)
+panel('SatinBlack',[(.35,-.070),(.35,.070),(.295,.145),(.25,.186),(.208,.182),(.178,.105),(.152,.045),(.152,-.045),(.178,-.105),(.208,-.182),(.25,-.186),(.295,-.145)],hb,'z',r=.014,depth=.030,cr=.016,h=.01)
 for s in(1,-1):panel('Panel',[(.335,s*.070),(.30,s*.118),(.255,s*.110),(.195,s*.078),(.20,s*.066),(.27,s*.082)],hb,'z',r=.003,depth=.005,cr=.003,off=.0035,h=.008)
 rev('Emblem',(0,.225,float(hb(.225,0))-.001),[(0,.0),(.004,0),(.005,.013),(.003,.015),(0,.016)],axis=(0,-.3,1),n=32)
 tube('DarkMetal',[(.12,.235,1.035),(.22,.215,1.045),(.37,.165,1.045)],.0111,both=True)
@@ -226,9 +261,9 @@ for i in range(7):
 rev('Metal',(.352,.172,1.045),[(0,.0168),(.016,.0168),(.02,.013),(.02,0)],axis=(.945,-.33,0),n=24,both=True)
 box('BlackPlastic',(.205,.217,1.047),(.048,.045,.05),both=True);box('SatinBlack',(.203,.262,1.05),(.06,.055,.032),both=True);box('Reflector',(.212,.193,1.053),(.012,.006,.012))
 tube('DarkMetal',[(.215,.268,1.043),(.27,.262,1.036),(.34,.232,1.032),(.372,.214,1.032)],[.006,.0075,.007,.008],both=True,k=10)
-tube('BlackPlastic',[(.190,.245,1.06),(.200,.240,1.10),(.245,.212,1.165),(.285,.190,1.205)],[.0075,.0065,.0065],both=True,k=12)
+tube('BlackPlastic',[(.192,.245,1.06),(.194,.243,1.125)],[.0125,.0115,.009],n=6,both=True,k=18);tube('DarkMetal',[(.194,.243,1.12),(.197,.240,1.142),(.225,.222,1.172),(.285,.192,1.212)],.0058,both=True,k=14)
 # spion bersudut
-mo=[(.222,1.218),(.240,1.262),(.345,1.277),(.382,1.258),(.374,1.208),(.342,1.184),(.245,1.190)]
+mo=[(.212,1.212),(.240,1.250),(.300,1.278),(.372,1.284),(.388,1.268),(.366,1.228),(.322,1.196),(.258,1.190)]
 mf=lambda u,v:np.full_like(u,-.165)+.0*u+.10*(u-.28)
 for s in(1,-1):
     o=[(s*a,b) for a,b in mo];g=(lambda s:lambda u,v:-.165+.18*(s*u-.30)-.1*(v-1.23))(s);panel('BlackPlastic',o,lambda u,v,g=g:g(u,v)*1+.0,'y',sgn=-1,r=.005,depth=.004,cr=.008,h=.012);k=Polygon(o).buffer(-.0075);panel('Mirror',list(k.exterior.coords)[:-1],lambda u,v,g=g:g(u,v)+.0015,'y',sgn=-1,r=.001,depth=.002,cr=.004,h=.02)
@@ -252,7 +287,7 @@ tube('BlackPlastic',sm(.735,1.0),.0016,smooth=False,both=True,k=6)
 for k_ in (33,36):
     y,t,b,w=Y[k_],ZT[k_],ZB[k_],HW[k_];tube('BlackPlastic',np.c_[sec[4:-4,0]*w,np.full(33,y),b+(t-b)*sec[4:-4,1]+.0005],.0014,smooth=False,k=6)
 # ================= BEHEL, BUNTUT =================
-rl=spl([(.172,-.565,.806),(.184,-.64,.838),(.184,-.72,.872),(.172,-.79,.890),(.112,-.838,.908),(0,-.850,.914)],40);rl=np.vstack([rl,(rl*[-1,1,1])[-2::-1]])
+rl=spl([(.176,-.565,.806),(.189,-.64,.833),(.191,-.725,.857),(.182,-.785,.880),(.146,-.832,.906),(.07,-.847,.913),(0,-.850,.914)],60);rl=np.vstack([rl,(rl*[-1,1,1])[-2::-1]])
 tg=np.gradient(rl,axis=0);tg/=np.linalg.norm(tg,axis=1)[:,None];sd=np.cross(tg,[0,0,1]);sd/=np.linalg.norm(sd,axis=1)[:,None];up=np.cross(sd,tg);n=len(rl);a=np.linspace(0,1,n);wd=np.interp(np.abs(a-.5)*2,[0,.5,.85,1],[.036,.031,.022,.008]);tk=np.interp(np.abs(a-.5)*2,[0,.7,1],[.0165,.0135,.006])
 q=np.linspace(0,2*np.pi,20,endpoint=False);e=.6;CX=np.sign(np.cos(q))*abs(np.cos(q))**e;CY=np.sign(np.sin(q))*abs(np.sin(q))**e
 grid('SatinBlack',rl[:,None]+sd[:,None]*(wd[:,None]*CX)[...,None]+up[:,None]*(tk[:,None]*CY)[...,None],closev=True,caps=True)
@@ -262,21 +297,27 @@ tf=tps(symc([(0,.868,.815),(0,.82,.850),(0,.77,.838),(.06,.86,.812),(.06,.82,.84
 panel('BlackPlastic',sym([(0,.872),(.10,.868),(.15,.850),(.172,.828),(.165,.795),(.135,.768),(0,.758)]),tf,'y',sgn=-1,r=.006,cr=.006)
 ut=tps(symc([(0,.758,.835),(0,.71,.79),(0,.66,.72),(.10,.765,.805),(.10,.71,.765),(.10,.66,.70),(.16,.775,.745),(.155,.70,.70)]),1e-5)
 panel('BlackPlastic',sym([(0,.755),(.135,.765),(.166,.79),(.178,.76),(.165,.69),(.12,.655),(0,.65)]),ut,'y',sgn=-1,r=.005,cr=.006)
-for s in(1,-1):
-    o=[(s*.040,.844),(s*.150,.848),(s*.163,.832),(s*.140,.812),(s*.112,.795),(s*.078,.797),(s*.070,.810),(s*.046,.812)]
-    panel('Lens',list(Polygon(o).buffer(.004,join_style=2).exterior.coords)[:-1],tf,'y',sgn=-1,r=.003,cr=.002,depth=.006,off=.002)
-    panel('TailLight',o,tf,'y',sgn=-1,r=.004,cr=.003,depth=.006,off=.0045)
-    for z0,x0,x1 in((.836,.046,.150),(.8245,.046,.147),(.8045,.082,.118)):
-        q0=np.linspace(x0,x1,12)*s;zz=np.full(12,z0);tube('Reflector',np.c_[q0,-tf(q0,zz)-.0045,zz],.0013,smooth=False,k=6,up=(0,1,0))
+for s_ in(1,-1):
+    Lo=[(.142,.841),(.046,.8365),(.027,.8135),(.082,.8145),(.092,.808),(.120,.8135)];o=[(s_*a,b) for a,b in Lo];PL=Polygon(o)
+    panel('GlossBlack',list(PL.buffer(.0045,join_style=2).exterior.coords)[:-1],tf,'y',sgn=-1,r=.002,cr=.001,depth=.006,off=.0015,h=.007)
+    panel('Headlamp',o,tf,'y',sgn=-1,r=.001,cr=.001,depth=.003,off=.0022,h=.007)
+    for z0,x0,x1 in((.8345,.054,.130),(.8285,.050,.126),(.823,.046,.122),(.8165,.078,.112)):
+        q0=np.linspace(x0,x1,16)*s_;zz=z0+.06*(abs(q0)-.09);tube('TailLight',np.c_[q0,-tf(q0,zz)-.0036,zz],.0021,smooth=False,k=8,up=(0,1,0))
+    panel('Smoke',o,tf,'y',sgn=-1,r=.003,cr=.0015,depth=.004,off=.0075,h=.006)
+    # sirip reflektor di bawah ekor
+    vn=[(s_*a,b) for a,b in[(.070,.744),(.100,.747),(.116,.706),(.083,.701)]]
+    panel('GlossBlack',list(Polygon(vn).buffer(.005,join_style=2).exterior.coords)[:-1],ut,'y',sgn=-1,r=.002,cr=.001,depth=.006,off=.002,h=.007);panel('Headlamp',vn,ut,'y',sgn=-1,r=.003,cr=.002,depth=.004,off=.0045,h=.006)
+    # garis celah panel atas ekor
+    q0=np.linspace(.060,.138,20)*s_;zz=np.interp(abs(q0),[.06,.10,.158],[.860,.854,.836]);tube('GlossBlack',np.c_[q0,-tf(q0,zz)-.0005,zz],.0014,smooth=False,k=6,up=(0,1,0))
 def logo(mt,c,ax_,r):   # cakram emblem dengan tiga garpu
     ax_=np.array(ax_,float);ax_/=np.linalg.norm(ax_);u=np.cross(ax_,[0,0,1]);u/=np.linalg.norm(u);v=np.cross(u,ax_);c=np.array(c)
     rev('EmblemDark',c,[(0,0),(.0015,0),(.0015,r*.9),(0,r*.9)][::-1],axis=ax_,n=32);rev(mt,c,[(0,r),(.0032,r),(.0038,r*.94),(.0032,r*.86),(0,r*.86)],axis=ax_,n=40)
     for k in range(3):
         a=np.pi/2+k*2*np.pi/3;d=u*math.cos(a)+v*math.sin(a);e=-u*math.sin(a)+v*math.cos(a)
-        tube(mt,[c+ax_*.0022,c+ax_*.0022+d*r*.45],r*.055,n=2,k=6,up=ax_)
-        for w in(-1,0,1):tube(mt,[c+ax_*.0022+d*r*.45+e*w*r*.17,c+ax_*.0022+d*r*.84+e*w*r*.17],r*.05,n=2,k=6,up=ax_)
-        tube(mt,[c+ax_*.0022+d*r*.45-e*r*.2,c+ax_*.0022+d*r*.45+e*r*.2],r*.05,n=2,k=6,up=ax_)
-logo('Emblem',(0,-.8505,.825),(0,-1,.15),.017)
+        o_=c+ax_*.0022
+        tube(mt,[o_,o_+d*r*.36],r*.085,n=2,k=8,up=ax_);tube(mt,[o_+d*r*.33,o_+d*r*.90],r*.065,n=2,k=8,up=ax_)
+        for w in(-1,1):tube(mt,[o_+d*r*.34,o_+d*r*.40+e*w*r*.17,o_+d*r*.55+e*w*r*.215,o_+d*r*.84+e*w*r*.215],r*.06,n=14,k=8,up=ax_)
+logo('Emblem',(0,-.8515,.828),(0,-1,.12),.0175)
 for s in(1,-1):
     y,z=.466,.818;h_=.004;w=lambda a,b:float(shield(np.array([a]),np.array([b]))[0]);nr=np.array([1,-(w(y+h_,z)-w(y-h_,z))/2/h_,-(w(y,z+h_)-w(y,z-h_))/2/h_]);logo('Emblem',(s*(w(y,z)+.0005),y,z),nr*[s,1,1],.0215)
 # ================= SPAKBOR BELAKANG =================
@@ -286,8 +327,10 @@ G=np.array([[(x*wi,p[0]+m[1]*(.016*(1-abs(x)**3)-.045*max(abs(x)-.82,0)/.18),p[1
 grid('BlackPlastic',G);grid('BlackPlastic',(G-[0,-.006,.004])[:,::-1],balik=True)
 box('Reflector',(0,-.951,.462),(.086,.008,.026),rx(-.62));box('BlackPlastic',(0,-.945,.462),(.098,.010,.036),rx(-.62));box('BlackPlastic',(0,-.83,.645),(.11,.05,.035),rx(-.5));box('BlackPlastic',(0,-.875,.60),(.20,.006,.04),rx(-.55))
 for s in(1,-1):
-    tube('BlackPlastic',[(s*.06,-.79,.672),(s*.105,-.80,.672)],[.024,.02],n=6,k=16);rev('BlackPlastic',(s*.108,-.80,.672),[(0,.0),(0,.029),(.008,.031),(.012,.028)],axis=(s,-.35,0),n=32);rev('Amber',(s*.108,-.80,.672),[(.009,.0275),(.015,.024),(.018,.014),(.019,0)],axis=(s,-.35,0),n=32)
-    # lampu sein depan menyatu di panel bawah
+    rev('BlackPlastic',(s*.085,-.800,.668),[(-.03,.034),(.004,.034),(.008,.031),(.006,.0275)],axis=(s,-.30,0),n=40);rev('Amber',(s*.085,-.800,.668),[(.004,.028),(.010,.026),(.0145,.018),(.016,0)],axis=(s,-.30,0),n=36)
+    tube('GlossBlack',[(s*.045,-.8795,.604),(s*.078,-.8785,.606)],.0058,n=3,k=10);rev('Metal',(s*.0615,-.880,.586),[(0,.0055),(.004,.005),(.005,0)],axis=(0,-1,.5),n=16)
+    tube('BlackPlastic',[(s*.050,-.812,.650),(s*.046,-.875,.560),(s*.040,-.945,.445)],.0045)
+box('BlackPlastic',(0,-.800,.668),(.165,.070,.070),rx(-.25),ch=.25);box('SatinBlack',(0,-.842,.676),(.062,.045,.040),rx(-.35),ch=.3);box('Smoke',(0,-.858,.655),(.040,.016,.012),rx(-.35),ch=.3)
 # ================= SPAKBOR DEPAN =================
 WF=np.array([0,.667,.242]);WR=np.array([0,-.673,.256])
 A=np.linspace(math.radians(37),math.radians(122),40);rows=[]
@@ -322,7 +365,7 @@ wheel('Wheel_Front',WF,.242,.110,.170,(.058,.115));wheel('Wheel_Rear',WR,.256,.1
 rev('Metal',WF,[(-.105,0),(-.105,.008),(-.098,.012),(-.09,.012),(.09,.012),(.098,.012),(.105,.008),(.105,0)],n=20,tf=False)
 # garpu depan, kaliper
 for s in(1,-1):
-    tube('DarkMetal',[(s*.083,.667,.242),(s*.083,.620,.400)],.0205,n=4,k=20,tf=False);tube('DarkMetal',[(s*.083,.620,.400),(s*.083,.555,.62)],.0145,n=4,k=18,tf=False)
+    tube('DarkMetal',[(s*.083,.667,.242),(s*.083,.620,.400)],.0205,n=4,k=20,tf=False);tube('Metal',[(s*.083,.620,.400),(s*.083,.555,.62)],.0145,n=4,k=18,tf=False)
 box('DarkMetal',(.083,.585,.292),(.05,.05,.085),rx(.5),tf=False);rev('Metal',(.108,.585,.292),[(0,.016),(.006,.014),(.006,0)],n=20,tf=False)
 tube('BlackPlastic',[(.09,.60,.33),(.10,.56,.43),(.09,.53,.55)],.0035,tf=False)
 # ================= MESIN, CVT (KIRI) =================
@@ -363,16 +406,17 @@ tube('BlackPlastic',[(-.09,-.31,.19),(.09,-.31,.19)],.011,n=3)
 # ================= EMBLEM NMAX =================
 BP={'N':[((0,0),(.10,.95),(.18,1),(.62,0),(.70,.05),(.80,1))],'M':[((0,0),(.22,1),(.48,.35),(.86,1),(.80,0))],'A':[((0,0),(.62,1),(.86,0)),((.28,.33),(.80,.33))],'X':[((.02,1),(.34,.95),(.72,.05),(1.0,0)),((1.05,1),(.0,0))]}
 def word(y0,z0,h_,ang,f,sides=(1,-1)):
-    for s in sides:
+    for s_ in sides:
         xo=0
-        for ch,wd in zip('NMAX',(1.0,1.08,1.02,1.15)):
-            for st in BP[ch]:
-                P=np.array(st,float);P=np.c_[(P[:,0]+xo+.22*P[:,1])*h_,P[:,1]*h_];Ln=LineString(P);P=np.array([Ln.interpolate(i/15,normalized=True).coords[0] for i in range(16)]);P[:,0]-=2.25*h_;c_,s_=math.cos(ang),math.sin(ang)
-                e1=-1 if s<0 else 1     # arah baca: kiri motor ke belakang (-y)
-                yy=y0+(P[:,0]*c_*(-1 if s<0 else 1))-(P[:,1]*s_*(1 if s<0 else -1))*(-1);zz=z0+P[:,1]*c_+P[:,0]*s_*(1 if s<0 else -1)
-                xx=f(yy,zz)+.0012;tube('EmblemDark',np.c_[s*xx,yy,zz],[h_*.12,h_*.09,h_*.12],smooth=False,k=8,up=(1,0,0))
-            xo+=wd*1.0+.06
-word(-.655,.757,.0235,.42,rearp)
+        for ch,wd in zip('NMAX',(1.02,1.10,1.06,1.15)):
+            g=unary_union([LineString([(a+xo+.22*b,b) for a,b in st]).buffer(.105,cap_style=2,join_style=2,mitre_limit=2.5) for st in BP[ch]]);g=g.intersection(Polygon([(-9,-.0),(9,-.0),(9,1),(-9,1)]))
+            for q in (g.geoms if hasattr(g,'geoms') else [g]):
+                def tr(c):
+                    c=np.array(c)[:-1]*h_;c[:,0]-=2.25*h_;a,b=c[:,0]*math.cos(ang)-c[:,1]*math.sin(ang)*(1 if s_<0 else -1)*1,c[:,1]*math.cos(ang)+c[:,0]*math.sin(ang)*(1 if s_<0 else -1)
+                    return [(y0+(-u if s_<0 else u),z0+v) for u,v in zip(a,b)]
+                e=tr(q.exterior.coords);panel('EmblemDark',e,f,sides=(s_,),r=.0006,depth=.0025,cr=0,off=.0014,h=.005,holes_poly=[tr(r_.coords) for r_ in q.interiors])
+            xo+=wd+.10
+word(-.655,.755,.026,.40,rearp)
 # ================= RAKIT =================
 em={}
 for g in('Wheel_Front','Wheel_Rear'):
@@ -382,7 +426,7 @@ for (g,mt),(V,F,_) in BUF.items():
     V=np.vstack(V)
     if g in em:V=V-np.array(em[g].location)
     me=bpy.data.meshes.new(g+'_'+mt);me.from_pydata(V.tolist(),[],F);me.validate();me.materials.append(MATS[mt])
-    bm=bmesh.new();bm.from_mesh(me);bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=2e-5)
+    bm=bmesh.new();bm.from_mesh(me);bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=2e-5);bmesh.ops.dissolve_degenerate(bm,edges=bm.edges,dist=1e-5)
     for f_ in bm.faces:f_.smooth=True
     for e_ in bm.edges:
         if len(e_.link_faces)==2 and e_.calc_face_angle(0)>math.radians(38):e_.smooth=False
