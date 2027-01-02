@@ -34,6 +34,7 @@ scene.background = FOGC.clone();
 scene.fog = new THREE.FogExp2(FOGC, FOGD);
 const camera = new THREE.PerspectiveCamera(30, 9 / 16, .1, 400);
 const world = new THREE.Group(); scene.add(world);
+let berkas;
 const time = { value: 0 }, dist = { value: 0 }, moving = { value: 1 }, modif = { value: 0 };
 
 /* langit biru kehijauan dengan bintang */
@@ -138,7 +139,7 @@ const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .66, .34
     fragmentShader: NOISE + `varying vec3 vN,vV,vW;varying float vH;uniform float t;void main(){float e=pow(abs(dot(normalize(vN),normalize(vV))),2.2);float n=.55+.9*fbm(vW.xy*.7+vec2(vW.z*.5+t*.12,-t*.05));
       float d=length(vW-cameraPosition);gl_FragColor=vec4(vec3(1.,.66,.36)*e*n*pow(vH,2.)*.20*exp(-d*.018)*smoothstep(1.5,5.,d),1.);}`
   });
-  instanced(cg, vm, cone).renderOrder = 5;
+  berkas = instanced(cg, vm, cone); berkas.renderOrder = 5;
 }
 
 /* ---------- 3. jalan basah dengan planar reflection ---------- */
@@ -279,7 +280,9 @@ const NP = 420; let spray;
 /* ---------- 4 & 6. bloom + color grading ---------- */
 const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
 const comp = new EffectComposer(renderer, rt); comp.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .26, .5, 1.1); comp.addPass(bloom);
+const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .26, .5, 1.1); comp.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: `varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`,   // redam kilat satu piksel supaya bloom tidak berkedip
+  fragmentShader: `varying vec2 u;uniform sampler2D tDiffuse;void main(){vec3 c=texture2D(tDiffuse,u).rgb;float m=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*min(1.,3.5/max(m,1e-4)),1.);}` }));
+comp.addPass(bloom);
 const grade = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, t: { value: 0 }, on: { value: 1 }, ev: { value: 1.25 }, res: { value: new THREE.Vector2() }, tClay: { value: null }, split: { value: 1.1 } },
   vertexShader: `varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`,
@@ -331,7 +334,8 @@ const POTONG = [
   [3.9, 5.6, 40, [.10, 1.50, .72], [-.05, 1.42, .52], [0, 1.02, -.55], [0, 1.03, -.60]],
   [5.6, 8, 32, [.95, .60, 3.6], [1.75, 1.30, 5.4], [0, .68, .2], [0, .84, -.1]]];
 function cineCam(t) {
-  const c = POTONG.find(c => t < c[1]) || POTONG[3], a = (t - c[0]) / (c[1] - c[0]), e = a + .5 * (a * a * (3 - 2 * a) - a), m = (p, q, i) => p[i] + (q[i] - p[i]) * e, g = .004;
+  const c = POTONG.find(c => (Math.floor(t * 24 + 1e-4) + .5) / 24 < c[1]) || POTONG[3], a = (t - c[0]) / (c[1] - c[0]), e = a + .5 * (a * a * (3 - 2 * a) - a), m = (p, q, i) => p[i] + (q[i] - p[i]) * e, g = .004;
+  berkas.visible = c !== POTONG[1];   // kamera samping berada di dalam berkas lampu jalan
   if (camera.fov !== c[2]) { camera.fov = c[2]; camera.updateProjectionMatrix(); }
   const dek = c === POTONG[2]; key.intensity = dek ? 0 : 130; Object.assign(mats.GlossBlack, { clearcoat: dek ? .001 : 1, specularIntensity: dek ? 0 : 1 });   // tombol tidak silau
   camera.position.set(m(c[3], c[4], 0) + g * Math.sin(t * 5.1), m(c[3], c[4], 1) + g * Math.sin(t * 6.7 + 1), m(c[3], c[4], 2)); camera.lookAt(m(c[5], c[6], 0), m(c[5], c[6], 1), m(c[5], c[6], 2));
